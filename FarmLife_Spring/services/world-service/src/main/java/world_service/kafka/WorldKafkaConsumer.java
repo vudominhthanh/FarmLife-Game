@@ -1,8 +1,8 @@
 package world_service.kafka;
 
-import contracts.KafkaTopics;
-import contracts.PlayerCreatedEvent;
-import contracts.ReservationResolvedEvent;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.PlayerCreatedEvent;
+import commonlib.contracts.ReservationResolvedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -15,6 +15,7 @@ import world_service.repository.ProcessedEventRepository;
 import world_service.service.AnimalService;
 import world_service.service.CraftingService;
 import world_service.service.FarmService;
+import world_service.service.PlacedObjectService;
 import world_service.service.PlantingService;
 
 import java.time.OffsetDateTime;
@@ -32,6 +33,7 @@ public class WorldKafkaConsumer {
     private final PlantingService plantingService;
     private final AnimalService animalService;
     private final CraftingService craftingService;
+    private final PlacedObjectService placedObjectService;
     private final ObjectMapper objectMapper;
 
     @KafkaListener(topics = KafkaTopics.PLAYER_CREATED, groupId = CONSUMER_GROUP)
@@ -70,6 +72,8 @@ public class WorldKafkaConsumer {
                 animalService.handleFeedingReservationResolved(event);
             } else if (reason.contains("CRAFT")) {
                 craftingService.handleCraftReservationResolved(event);
+            } else if (reason.contains("TRADE") || reason.contains("CONTAINER")) {
+                placedObjectService.handleContainerReservationResolved(event);
             } else {
                 log.info("Unhandled reservation reason: {}", reason);
             }

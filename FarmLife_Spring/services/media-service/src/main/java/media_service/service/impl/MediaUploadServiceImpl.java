@@ -2,8 +2,8 @@ package media_service.service.impl;
 
 import com.sksamuel.scrimage.ImmutableImage;
 import com.sksamuel.scrimage.webp.WebpWriter;
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;

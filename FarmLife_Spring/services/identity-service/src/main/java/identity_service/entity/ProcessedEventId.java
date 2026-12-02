@@ -1,4 +1,4 @@
-package entity;
+package identity_service.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

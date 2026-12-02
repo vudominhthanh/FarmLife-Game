@@ -1,6 +1,6 @@
-package repository;
+package identity_service.repository;
 
-import entity.Device;
+import identity_service.entity.Device;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

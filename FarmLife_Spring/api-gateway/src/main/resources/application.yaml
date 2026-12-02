@@ -42,19 +42,19 @@ spring:
         - id: world-service
           uri: ${WORLD_SERVICE_URI:http://localhost:8083}
           predicates:
-            - Path=/api/v1/world/**
+            - Path=/api/v1/farms/**, /api/v1/world/**
 
         # 3. Economy Service (Port 8084)
         - id: economy-service
           uri: ${ECONOMY_SERVICE_URI:http://localhost:8084}
           predicates:
-            - Path=/api/v1/economy/**, /api/v1/market/**
+            - Path=/api/v1/inventory/**, /api/v1/wallets/**, /api/v1/mailbox/**, /api/v1/market/**, /api/v1/economy/**
 
         # 4. Social & Quest Service (Port 8085)
         - id: social-quest-service
           uri: ${SOCIAL_QUEST_SERVICE_URI:http://localhost:8085}
           predicates:
-            - Path=/api/v1/social/**, /api/v1/quests/**, /api/v1/chat/**
+            - Path=/api/v1/quests/**, /api/v1/chats/**, /api/v1/friends/**, /api/v1/gifts/**, /api/v1/guilds/**, /api/v1/social/**, /api/v1/chat/**
 
         # 5. Media Service (Port 8086)
         - id: media-service

@@ -1,7 +1,8 @@
-package controller;
+package economy_service.controller;
 
-import dto.*;
-import service.MarketService;
+import commonlib.idempotency.Idempotent;
+import economy_service.dto.*;
+import economy_service.service.MarketService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -65,5 +66,61 @@ public class MarketController {
             @RequestParam(defaultValue = "30") int limit
     ) {
         return ResponseEntity.ok(marketService.getCandles(itemCode, limit));
+    }
+
+    @GetMapping("/npc/offers")
+    public ResponseEntity<List<NpcShopOfferResponse>> getNpcOffers() {
+        return ResponseEntity.ok(marketService.getNpcOffers());
+    }
+
+    @GetMapping("/npc/visitor")
+    public ResponseEntity<NpcVisitorResponse> getCurrentNpcVisitor(
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(marketService.getCurrentNpcVisitor(playerId));
+    }
+
+    @PostMapping("/npc/buy")
+    @Idempotent
+    public ResponseEntity<NpcTradeResponse> npcBuy(
+            @RequestHeader("X-Player-Id") UUID playerId,
+            @Valid @RequestBody NpcTradeRequest request
+    ) {
+        return ResponseEntity.ok(marketService.npcBuy(playerId, request));
+    }
+
+    @PostMapping("/npc/sell")
+    @Idempotent
+    public ResponseEntity<NpcTradeResponse> npcSell(
+            @RequestHeader("X-Player-Id") UUID playerId,
+            @Valid @RequestBody NpcTradeRequest request
+    ) {
+        return ResponseEntity.ok(marketService.npcSell(playerId, request));
+    }
+
+    @GetMapping("/villager-orders")
+    public ResponseEntity<List<VillagerOrderResponse>> getVillagerOrders(
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(marketService.getVillagerOrders(playerId));
+    }
+
+    @PostMapping("/villager-orders/{orderId}/fulfill")
+    @Idempotent
+    public ResponseEntity<NpcTradeResponse> fulfillVillagerOrder(
+            @RequestHeader("X-Player-Id") UUID playerId,
+            @PathVariable UUID orderId,
+            @Valid @RequestBody FulfillVillagerOrderRequest request
+    ) {
+        return ResponseEntity.ok(marketService.fulfillVillagerOrder(playerId, orderId, request));
+    }
+
+    @PostMapping("/villager-orders/fulfill-bundle")
+    @Idempotent
+    public ResponseEntity<NpcTradeResponse> fulfillVillagerOrderBundle(
+            @RequestHeader("X-Player-Id") UUID playerId,
+            @Valid @RequestBody FulfillVillagerBundleRequest request
+    ) {
+        return ResponseEntity.ok(marketService.fulfillVillagerOrderBundle(playerId, request));
     }
 }

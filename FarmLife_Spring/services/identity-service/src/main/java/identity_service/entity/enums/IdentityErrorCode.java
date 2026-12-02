@@ -1,6 +1,6 @@
-package entity.enums;
+package identity_service.entity.enums;
 
-import exception.ErrorCode;
+import commonlib.exception.ErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

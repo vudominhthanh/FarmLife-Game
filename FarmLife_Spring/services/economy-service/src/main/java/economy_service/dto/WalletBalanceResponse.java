@@ -1,4 +1,4 @@
-package dto;
+package economy_service.dto;
 
 import java.util.UUID;
 

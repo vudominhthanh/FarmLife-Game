@@ -1,7 +1,7 @@
-package controller;
+package economy_service.controller;
 
-import dto.WalletBalanceResponse;
-import service.WalletService;
+import economy_service.dto.WalletBalanceResponse;
+import economy_service.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

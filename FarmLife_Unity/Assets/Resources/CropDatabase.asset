@@ -13,4 +13,9 @@ MonoBehaviour:
   m_Name: CropDatabase
   m_EditorClassIdentifier: Assembly-CSharp::CropDatabase
   allCrops:
-  - {fileID: 11400000, guid: bfa1dcc69b68b1b4fb38b4a43fd583aa, type: 2}
+  - {fileID: 11400000, guid: ea67aa48911f28945b6cd445332b80de, type: 2}
+  - {fileID: 11400000, guid: 3b17570129d22904ab4de1cdeabcfb17, type: 2}
+  - {fileID: 11400000, guid: f1a02a827edc47f42969edb948f7c618, type: 2}
+  - {fileID: 11400000, guid: 389e3b3411a47d247809fcde772beedf, type: 2}
+  - {fileID: 11400000, guid: 72ba8c18629b018428a2068f82c984f3, type: 2}
+  - {fileID: 11400000, guid: f79d94780bceb524aa205b5936881a65, type: 2}

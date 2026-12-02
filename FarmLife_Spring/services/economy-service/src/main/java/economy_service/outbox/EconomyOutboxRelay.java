@@ -1,8 +1,8 @@
-package outbox;
+package economy_service.outbox;
 
-import entity.enums.OutboxStatus;
-import entity.OutboxEvent;
-import repository.OutboxEventRepository;
+import economy_service.entity.enums.OutboxStatus;
+import economy_service.entity.OutboxEvent;
+import economy_service.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

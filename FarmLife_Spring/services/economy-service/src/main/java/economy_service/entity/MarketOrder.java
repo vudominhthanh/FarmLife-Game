@@ -1,6 +1,6 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.OrderStatus;
+import economy_service.entity.enums.OrderStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;

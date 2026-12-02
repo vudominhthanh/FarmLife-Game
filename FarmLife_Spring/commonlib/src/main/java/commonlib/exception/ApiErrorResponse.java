@@ -1,4 +1,4 @@
-package exception;
+package commonlib.exception;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;

@@ -1,8 +1,8 @@
-package controller;
+package identity_service.controller;
 
-import dto.PlayerProfileResponse;
-import dto.UpdateProfileRequest;
-import service.PlayerProfileService;
+import identity_service.dto.PlayerProfileResponse;
+import identity_service.dto.UpdateProfileRequest;
+import identity_service.service.PlayerProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

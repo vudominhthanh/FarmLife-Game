@@ -20,8 +20,12 @@ import world_service.entity.enums.PlantingStatus;
 public class ActivePlanting {
 
     @Id
-    @OneToOne(fetch=FetchType.LAZY, optional=false)
-    @JoinColumn(name="plot_id", nullable=false)
+    @Column(name = "plot_id", nullable = false)
+    private UUID plotId;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @MapsId
+    @JoinColumn(name = "plot_id", nullable = false)
     @NotNull
     private Plot plot;
 
@@ -78,6 +82,9 @@ public class ActivePlanting {
     private Long version=0L;
 
     @PrePersist
-    void init(){if(plantedAt==null) plantedAt=OffsetDateTime.now();}
+    void init() {
+        if (plantedAt == null) plantedAt = OffsetDateTime.now();
+        if (plotId == null && plot != null) plotId = plot.getPlotId();
+    }
 
 }

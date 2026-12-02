@@ -1,6 +1,6 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.ListingStatus;
+import economy_service.entity.enums.ListingStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -9,8 +9,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.sql.Types;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -32,7 +34,8 @@ public class MarketListing {
     @NotBlank @Size(max = 50)
     private String itemCode;
 
-    @Column(name = "quality", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(Types.SMALLINT)
+    @Column(name = "quality", nullable = false)
     @NotNull @Min(0) @Max(100)
     private Integer quality = 100;
 

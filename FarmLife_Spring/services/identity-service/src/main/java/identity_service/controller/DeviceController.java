@@ -1,8 +1,8 @@
-package controller;
+package identity_service.controller;
 
-import dto.DeviceResponse;
-import dto.RegisterDeviceRequest;
-import service.DeviceService;
+import identity_service.dto.DeviceResponse;
+import identity_service.dto.RegisterDeviceRequest;
+import identity_service.service.DeviceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -1,11 +1,11 @@
-package scheduler;
+package identity_service.scheduler;
 
-import contracts.EventEnvelope;
-import contracts.KafkaTopics;
+import commonlib.contracts.EventEnvelope;
+import commonlib.contracts.KafkaTopics;
 import tools.jackson.databind.ObjectMapper;
-import entity.OutboxEvent;
-import entity.enums.OutboxStatus;
-import repository.OutboxEventRepository;
+import identity_service.entity.OutboxEvent;
+import identity_service.entity.enums.OutboxStatus;
+import identity_service.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

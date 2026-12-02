@@ -1,7 +1,7 @@
 package ai_service.service.impl;
 
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;

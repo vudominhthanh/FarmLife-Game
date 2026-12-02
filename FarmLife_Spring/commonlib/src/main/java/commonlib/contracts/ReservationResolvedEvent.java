@@ -1,4 +1,4 @@
-package contracts;
+package commonlib.contracts;
 
 import java.time.Instant;
 import java.util.List;

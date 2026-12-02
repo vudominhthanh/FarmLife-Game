@@ -1,7 +1,7 @@
-package mapper;
+package economy_service.mapper;
 
-import dto.*;
-import entity.*;
+import economy_service.dto.*;
+import economy_service.entity.*;
 import org.springframework.stereotype.Component;
 
 @Component

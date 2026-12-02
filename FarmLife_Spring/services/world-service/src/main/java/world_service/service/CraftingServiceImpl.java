@@ -1,11 +1,11 @@
 package world_service.service;
 
-import contracts.ItemQuantity;
-import contracts.ItemReserveRequestedEvent;
-import contracts.KafkaTopics;
-import contracts.ReservationResolvedEvent;
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.contracts.ItemQuantity;
+import commonlib.contracts.ItemReserveRequestedEvent;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.ReservationResolvedEvent;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,10 +44,17 @@ public class CraftingServiceImpl implements CraftingService {
     private final ObjectMapper objectMapper;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CraftQueueResponse> getQueue(UUID farmId, UUID playerId) {
-        return craftQueueRepository.findAllByPlayerId(playerId)
-                .stream()
+        OffsetDateTime now = OffsetDateTime.now();
+        List<CraftQueue> entries = craftQueueRepository.findAllByPlayerId(playerId);
+        for (CraftQueue q : entries) {
+            if (q.getStatus() == CraftStatus.IN_PROGRESS && q.getFinishesAt() != null && !now.isBefore(q.getFinishesAt())) {
+                q.setStatus(CraftStatus.DONE);
+                craftQueueRepository.save(q);
+            }
+        }
+        return entries.stream()
                 .map(mapper::toCraftQueueResponse)
                 .toList();
     }
@@ -143,5 +150,60 @@ public class CraftingServiceImpl implements CraftingService {
             craftQueueRepository.save(queue);
             log.warn("Crafting reservation failed for queue {}: {}", queue.getQueueId(), event.failureReason());
         }
+    }
+
+    @Override
+    @Transactional
+    public CraftQueueResponse collectCraft(UUID farmId, UUID playerId, UUID queueId) {
+        CraftQueue queue = craftQueueRepository.findById(queueId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Craft queue not found: " + queueId));
+
+        if (!queue.getPlayerId().equals(playerId)) {
+            throw new BusinessException(CommonErrorCode.FORBIDDEN, "Not owner of craft queue: " + queueId);
+        }
+        if (queue.getMachine() == null || !queue.getMachine().getFarm().getFarmId().equals(farmId)) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Craft queue does not belong to farm: " + farmId);
+        }
+        if (queue.getStatus() == CraftStatus.CLAIMED) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Craft already collected");
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        boolean isReady = queue.getStatus() == CraftStatus.DONE
+                || (queue.getStatus() == CraftStatus.IN_PROGRESS && queue.getFinishesAt() != null && !now.isBefore(queue.getFinishesAt()));
+        if (!isReady) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Craft is not finished yet");
+        }
+
+        queue.setStatus(CraftStatus.CLAIMED);
+        CraftQueue saved = craftQueueRepository.save(queue);
+
+        RecipeCatalog recipe = queue.getRecipe();
+        int totalOutputQty = Math.max(1, recipe.getOutputQty() * queue.getQuantity());
+        UUID eventId = UUID.randomUUID();
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("eventId", eventId.toString());
+        payload.put("playerId", playerId.toString());
+        payload.put("itemCode", recipe.getOutputItemCode());
+        payload.put("quantity", totalOutputQty);
+        payload.put("quality", 100);
+        payload.put("reason", "CRAFT_COLLECT");
+        payload.put("refId", saved.getQueueId().toString());
+
+        OutboxEvent outboxEvent = OutboxEvent.builder()
+                .eventId(eventId)
+                .aggregateType("CRAFTING")
+                .aggregateId(saved.getQueueId().toString())
+                .eventType("farmlife.world.item-granted.v1")
+                .payload(payload)
+                .status(OutboxStatus.PENDING)
+                .retryCount((short) 0)
+                .createdAt(now)
+                .build();
+        outboxEventRepository.save(outboxEvent);
+
+        log.info("Collected craft {} -> granted {} x {} to player {}", queueId, totalOutputQty, recipe.getOutputItemCode(), playerId);
+        return mapper.toCraftQueueResponse(saved);
     }
 }

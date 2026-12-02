@@ -1,6 +1,12 @@
+using FarmLife.Core;
+using FarmLife.Core.Network;
 using UnityEngine;
 
-public class Player : MonoBehaviour
+namespace FarmLife.Player
 {
-
+    public class Player : MonoBehaviour
+    {
+        public string PlayerId => AuthManager.PlayerId;
+        public string DisplayName => AuthManager.DisplayName;
+    }
 }

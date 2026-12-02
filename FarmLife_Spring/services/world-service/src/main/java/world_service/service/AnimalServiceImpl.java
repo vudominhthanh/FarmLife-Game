@@ -1,11 +1,11 @@
 package world_service.service;
 
-import contracts.ItemQuantity;
-import contracts.ItemReserveRequestedEvent;
-import contracts.KafkaTopics;
-import contracts.ReservationResolvedEvent;
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.contracts.ItemQuantity;
+import commonlib.contracts.ItemReserveRequestedEvent;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.ReservationResolvedEvent;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

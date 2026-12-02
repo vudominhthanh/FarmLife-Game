@@ -1,8 +1,8 @@
-package controller;
+package economy_service.controller;
 
-import dto.ClaimMailboxResponse;
-import dto.MailboxItemResponse;
-import service.MailboxService;
+import economy_service.dto.ClaimMailboxResponse;
+import economy_service.dto.MailboxItemResponse;
+import economy_service.service.MailboxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

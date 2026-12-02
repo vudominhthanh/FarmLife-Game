@@ -1,7 +1,7 @@
 package ai_service.kafka;
 
-import contracts.KafkaTopics;
-import contracts.PlaystyleUpdatedEvent;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.PlaystyleUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

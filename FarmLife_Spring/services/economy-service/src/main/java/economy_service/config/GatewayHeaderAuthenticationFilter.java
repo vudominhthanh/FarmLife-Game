@@ -1,4 +1,4 @@
-package config;
+package economy_service.config;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

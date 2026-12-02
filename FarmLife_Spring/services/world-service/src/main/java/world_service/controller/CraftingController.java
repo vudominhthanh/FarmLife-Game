@@ -1,5 +1,6 @@
 package world_service.controller;
 
+import commonlib.idempotency.Idempotent;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,5 +35,15 @@ public class CraftingController {
             @Valid @RequestBody CraftRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(craftingService.startCraft(farmId, playerId, request));
+    }
+
+    @PostMapping("/{queueId}/collect")
+    @Idempotent
+    public ResponseEntity<CraftQueueResponse> collectCraft(
+            @PathVariable UUID farmId,
+            @PathVariable UUID queueId,
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(craftingService.collectCraft(farmId, playerId, queueId));
     }
 }

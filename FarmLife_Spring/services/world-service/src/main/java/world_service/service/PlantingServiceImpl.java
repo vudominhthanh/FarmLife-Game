@@ -1,12 +1,12 @@
 package world_service.service;
 
-import contracts.CropHarvestedEvent;
-import contracts.ItemQuantity;
-import contracts.ItemReserveRequestedEvent;
-import contracts.KafkaTopics;
-import contracts.ReservationResolvedEvent;
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.contracts.CropHarvestedEvent;
+import commonlib.contracts.ItemQuantity;
+import commonlib.contracts.ItemReserveRequestedEvent;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.ReservationResolvedEvent;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -116,7 +116,7 @@ public class PlantingServiceImpl implements PlantingService {
                 eventId,
                 reservationId,
                 playerId,
-                "PLANT_CROP",
+                "PLANTING",
                 plotId,
                 List.of(new ItemQuantity(crop.getSeedItemCode(), 1)),
                 Instant.now()
@@ -242,5 +242,23 @@ public class PlantingServiceImpl implements PlantingService {
 
         log.info("Harvested crop {} on plot {} yielding {} items", crop.getCropCode(), plotId, baseYield);
         return new HarvestResponse(plotId, crop.getHarvestItemCode(), baseYield, quality, expReward);
+    }
+
+    @Override
+    @Transactional
+    public PlotResponse clearPlot(UUID farmId, UUID plotId, UUID playerId) {
+        Plot plot = plotRepository.findById(plotId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot not found: " + plotId));
+
+        if (!plot.getFarm().getFarmId().equals(farmId)) {
+            throw new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot does not belong to farm: " + farmId);
+        }
+
+        activePlantingRepository.findByPlot_PlotId(plotId).ifPresent(planting -> {
+            activePlantingRepository.delete(planting);
+            log.info("Cleared planting on plot {} by player {}", plotId, playerId);
+        });
+
+        return mapper.toPlotResponse(plot, null);
     }
 }

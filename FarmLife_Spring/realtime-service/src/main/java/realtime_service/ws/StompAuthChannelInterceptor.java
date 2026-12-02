@@ -1,6 +1,6 @@
 package realtime_service.ws;
 
-import security.ApiHeaders;
+import commonlib.security.ApiHeaders;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

@@ -1,6 +1,6 @@
 package world_service.service;
 
-import contracts.ReservationResolvedEvent;
+import commonlib.contracts.ReservationResolvedEvent;
 import world_service.dto.AnimalResponse;
 import world_service.dto.CollectProductResponse;
 

@@ -1,4 +1,4 @@
-package dto;
+package identity_service.dto;
 
 import java.util.List;
 import java.util.Map;

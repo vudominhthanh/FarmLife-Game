@@ -57,6 +57,7 @@ public class KnowledgeChunk {
     @NotNull
     private Map<String, Object> metadata = new HashMap<>();
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "content_hash", length = 64, nullable = false)
     @NotBlank @Size(min = 64, max = 64)
     private String contentHash;

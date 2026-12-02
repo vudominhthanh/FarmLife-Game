@@ -1,6 +1,6 @@
-package repository;
+package identity_service.repository;
 
-import entity.Account;
+import identity_service.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 import java.util.UUID;

@@ -1,6 +1,7 @@
-package outbox_common;
+package commonlib.outbox_common;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -10,6 +11,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Component
+@ConditionalOnBean(ProcessedEventRepository.class)
 @RequiredArgsConstructor
 public class InboxGuard {
 

@@ -42,8 +42,9 @@ CREATE TABLE analytics.ab_experiments (
     experiment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name          VARCHAR(80) UNIQUE NOT NULL,
     variants      JSONB NOT NULL,
-    status        VARCHAR(20) NOT NULL DEFAULT 'draft'
-                  CHECK (status IN ('draft','running','paused','ended')),
+    status        VARCHAR(20) NOT NULL DEFAULT 'DRAFT'
+                  CHECK (status IN ('draft','running','paused','ended',
+                                    'DRAFT','RUNNING','PAUSED','ENDED')),
     started_at    TIMESTAMPTZ,
     ended_at      TIMESTAMPTZ
 );

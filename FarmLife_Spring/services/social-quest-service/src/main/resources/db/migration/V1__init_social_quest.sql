@@ -12,15 +12,17 @@ CREATE TABLE social_quest.quests (
     description      TEXT,
     type             VARCHAR(20) NOT NULL
                      CHECK (type IN
-                     ('daily','weekly','story','event','personalized')),
+                     ('daily','weekly','story','event','personalized',
+                      'DAILY','WEEKLY','STORY','EVENT','PERSONALIZED')),
     goal_type        VARCHAR(30) NOT NULL,
     goal_target      INT NOT NULL CHECK (goal_target > 0),
     reward_json      JSONB NOT NULL,
     starts_at        TIMESTAMPTZ,
     ends_at          TIMESTAMPTZ,
     is_personalized  BOOLEAN NOT NULL DEFAULT FALSE,
-    source           VARCHAR(20) NOT NULL DEFAULT 'static'
-                     CHECK (source IN ('static','ai_generated','event')),
+    source           VARCHAR(20) NOT NULL DEFAULT 'STATIC'
+                     CHECK (source IN ('static','ai_generated','event',
+                                       'STATIC','AI_GENERATED','EVENT')),
     source_npc_code  VARCHAR(50),
     pregen_id        UUID,
     is_active        BOOLEAN NOT NULL DEFAULT TRUE
@@ -34,8 +36,9 @@ CREATE TABLE social_quest.player_quests (
     quest_code      VARCHAR(50) NOT NULL
                     REFERENCES social_quest.quests(quest_code),
     progress        INT NOT NULL DEFAULT 0 CHECK (progress >= 0),
-    status          VARCHAR(20) NOT NULL DEFAULT 'active'
-                    CHECK (status IN ('active','completed','claimed','expired')),
+    status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                    CHECK (status IN ('active','completed','claimed','expired',
+                                      'ACTIVE','COMPLETED','CLAIMED','EXPIRED')),
     assigned_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     completed_at    TIMESTAMPTZ,
     claimed_at      TIMESTAMPTZ,
@@ -43,7 +46,7 @@ CREATE TABLE social_quest.player_quests (
     UNIQUE (player_id, quest_code, assigned_at)
 );
 CREATE INDEX idx_pq_active ON social_quest.player_quests(player_id, status)
-    WHERE status = 'active';
+    WHERE status IN ('active','ACTIVE');
 
 -- ============ ACHIEVEMENTS ============
 CREATE TABLE social_quest.achievements (
@@ -66,8 +69,9 @@ CREATE TABLE social_quest.player_achievements (
 CREATE TABLE social_quest.friendships (
     player_a_id  UUID NOT NULL,
     player_b_id  UUID NOT NULL,
-    status       VARCHAR(20) NOT NULL DEFAULT 'pending'
-                 CHECK (status IN ('pending','accepted','blocked')),
+    status       VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+                 CHECK (status IN ('pending','accepted','blocked',
+                                   'PENDING','ACCEPTED','BLOCKED')),
     requested_by UUID NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -92,8 +96,9 @@ CREATE TABLE social_quest.guild_members (
     guild_id  UUID NOT NULL
               REFERENCES social_quest.guilds(guild_id) ON DELETE CASCADE,
     player_id UUID NOT NULL,
-    role      VARCHAR(20) NOT NULL DEFAULT 'member'
-              CHECK (role IN ('leader','officer','member')),
+    role      VARCHAR(20) NOT NULL DEFAULT 'MEMBER'
+              CHECK (role IN ('leader','officer','member',
+                              'LEADER','OFFICER','MEMBER')),
     joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (guild_id, player_id)
 );
@@ -155,13 +160,13 @@ CREATE TABLE social_quest.outbox_events (
     event_type      VARCHAR(80) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER')),
+                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER','pending','published','failed','dead_letter')),
     retry_count     SMALLINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at    TIMESTAMPTZ
 );
 CREATE INDEX idx_outbox_pending ON social_quest.outbox_events(created_at)
-    WHERE status = 'PENDING';
+    WHERE status IN ('PENDING','pending');
 
 CREATE TABLE social_quest.processed_events (
     event_id        UUID NOT NULL,

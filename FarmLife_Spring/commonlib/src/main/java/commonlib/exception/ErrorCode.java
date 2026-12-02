@@ -1,4 +1,4 @@
-package exception;
+package commonlib.exception;
 
 import org.springframework.http.HttpStatus;
 

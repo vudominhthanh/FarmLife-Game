@@ -1,9 +1,9 @@
-package outbox;
+package economy_service.outbox;
 
-import contracts.EventEnvelope;
-import entity.OutboxEvent;
-import entity.enums.OutboxStatus;
-import repository.OutboxEventRepository;
+import commonlib.contracts.EventEnvelope;
+import economy_service.entity.OutboxEvent;
+import economy_service.entity.enums.OutboxStatus;
+import economy_service.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;

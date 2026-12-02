@@ -1,6 +1,6 @@
-package dto;
+package identity_service.dto;
 
-import entity.enums.PlayerStyleTag;
+import identity_service.entity.enums.PlayerStyleTag;
 import lombok.Builder;
 import java.time.OffsetDateTime;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package dto;
+package economy_service.dto;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

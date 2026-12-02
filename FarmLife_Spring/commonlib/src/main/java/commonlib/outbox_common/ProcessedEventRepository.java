@@ -1,4 +1,4 @@
-package outbox_common;
+package commonlib.outbox_common;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

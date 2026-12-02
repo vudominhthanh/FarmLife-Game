@@ -1,7 +1,7 @@
-package service;
+package identity_service.service;
 
-import dto.PlaystyleResponse;
-import dto.UpdatePlaystyleRequest;
+import identity_service.dto.PlaystyleResponse;
+import identity_service.dto.UpdatePlaystyleRequest;
 
 import java.util.List;
 import java.util.Map;

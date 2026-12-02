@@ -1,4 +1,4 @@
-package contracts;
+package commonlib.contracts;
 
 public record ItemQuantity(
         String itemCode,

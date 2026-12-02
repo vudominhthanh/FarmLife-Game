@@ -1,7 +1,7 @@
 package social_quest_service.service.impl;
 
-import exception.BusinessException;
-import exception.CommonErrorCode;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,9 +42,14 @@ public class QuestServiceImpl implements QuestService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<PlayerQuestResponse> getMyQuests(UUID playerId) {
-        return playerQuestRepository.findByPlayerId(playerId).stream()
+        List<PlayerQuest> existing = playerQuestRepository.findByPlayerId(playerId);
+        if (existing.isEmpty() && !questRepository.findByIsActiveTrue().isEmpty()) {
+            assignStarterQuests(playerId);
+            existing = playerQuestRepository.findByPlayerId(playerId);
+        }
+        return existing.stream()
                 .map(SocialQuestMapper::toPlayerQuestResponse)
                 .toList();
     }

@@ -1,7 +1,7 @@
-package dto;
+package economy_service.dto;
 
-import entity.enums.ItemCategory;
-import entity.enums.ItemRarity;
+import economy_service.entity.enums.ItemCategory;
+import economy_service.entity.enums.ItemRarity;
 
 import java.util.List;
 import java.util.UUID;

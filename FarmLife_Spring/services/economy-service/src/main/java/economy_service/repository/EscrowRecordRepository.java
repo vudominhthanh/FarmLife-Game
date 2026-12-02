@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.EscrowRecord;
+import economy_service.entity.EscrowRecord;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

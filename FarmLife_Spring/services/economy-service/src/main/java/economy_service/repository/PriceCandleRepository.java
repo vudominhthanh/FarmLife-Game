@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.PriceCandle;
+import economy_service.entity.PriceCandle;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 

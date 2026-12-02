@@ -1,13 +1,15 @@
-package service;
+package identity_service.service;
 
-import config.JwtService;
-import dto.AuthResponse;
-import dto.LoginRequest;
-import dto.RegisterRequest;
-import entity.*;
-import entity.enums.*;
-import exception.BusinessException;
-import repository.*;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import identity_service.config.JwtService;
+import identity_service.dto.AuthResponse;
+import identity_service.dto.LoginRequest;
+import identity_service.dto.RefreshTokenRequest;
+import identity_service.dto.RegisterRequest;
+import identity_service.entity.*;
+import identity_service.entity.enums.*;
+import identity_service.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -109,6 +111,7 @@ public class AuthService {
         Playstyle playstyle = Playstyle.builder()
                 .playerId(playerId)
                 .playStyleTag(PlayerStyleTag.CASUAL)
+                .tags(new HashMap<>(Map.of("currentEnergy", 100.0)))
                 .build();
         playstyleRepository.save(playstyle);
 
@@ -118,6 +121,7 @@ public class AuthService {
                 .build());
         playerStatRepository.save(PlayerStat.builder()
                 .playerId(playerId)
+                .lastActiveAt(OffsetDateTime.now().toInstant())
                 .build());
 
         Map<String, Object> eventPayload = new HashMap<>();
@@ -177,7 +181,6 @@ public class AuthService {
         // Xác thực mật khẩu BCrypt
         if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
             accountLockoutService.recordFailedLogin(account);
-            accountLockoutService.recordFailedLogin(account);
             throw new BusinessException(IdentityErrorCode.INVALID_CREDENTIALS);
         }
 
@@ -208,6 +211,57 @@ public class AuthService {
                 account, player, profile, customization, playstyle,
                 request.deviceId(), request.platform(), clientIp, userAgent
         );
+    }
+
+    @Transactional
+    public AuthResponse refresh(RefreshTokenRequest request, String clientIp, String userAgent) {
+        String refreshHash = jwtService.sha256Hex(request.refreshToken().trim());
+        Session existing = sessionRepository.findByRefreshTokenHash(refreshHash)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED, "Refresh token không hợp lệ"));
+
+        if (existing.getRevokedAt() != null) {
+            throw new BusinessException(CommonErrorCode.UNAUTHORIZED, "Phiên đăng nhập đã bị thu hồi");
+        }
+
+        existing.setRevokedAt(java.time.Instant.now());
+        sessionRepository.save(existing);
+
+        Player player = existing.getPlayer();
+        Account account = player.getAccount();
+        UUID playerId = player.getPlayerId();
+        PlayerProfile profile = playerProfileRepository.findById(playerId)
+                .orElseGet(() -> playerProfileRepository.save(PlayerProfile.builder().playerId(playerId).build()));
+        Customization customization = customizationRepository.findById(playerId)
+                .orElseGet(() -> customizationRepository.save(Customization.builder().playerId(playerId).build()));
+        Playstyle playstyle = playstyleRepository.findById(playerId)
+                .orElseGet(() -> playstyleRepository.save(Playstyle.builder().playerId(playerId).build()));
+
+        return createSessionAndBuildResponse(
+                account, player, profile, customization, playstyle,
+                existing.getDeviceId(), "pc", clientIp, userAgent
+        );
+    }
+
+    @Transactional
+    public void logout(UUID playerId, String authorization) {
+        java.time.Instant now = java.time.Instant.now();
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String rawToken = authorization.substring(7).trim();
+            String tokenHash = jwtService.sha256Hex(rawToken);
+            sessionRepository.findByAccessTokenHash(tokenHash).ifPresent(session -> {
+                session.setRevokedAt(now);
+                sessionRepository.save(session);
+            });
+        }
+        if (playerId != null) {
+            List<Session> activeSessions = sessionRepository.findAllByPlayer_PlayerIdAndRevokedAtIsNull(playerId);
+            for (Session s : activeSessions) {
+                s.setRevokedAt(now);
+            }
+            if (!activeSessions.isEmpty()) {
+                sessionRepository.saveAll(activeSessions);
+            }
+        }
     }
 
     private AuthResponse createSessionAndBuildResponse(

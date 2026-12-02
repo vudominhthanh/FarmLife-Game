@@ -1,4 +1,4 @@
-package entity;
+package economy_service.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.sql.Types;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,6 +34,7 @@ public class InventoryItem {
     @NotNull
     private UUID inventoryId;
 
+    @JdbcTypeCode(Types.SMALLINT)
     @Column(name = "slot_index", nullable = false, columnDefinition = "smallint")
     @NotNull @Min(0)
     private Integer slotIndex;
@@ -49,7 +51,8 @@ public class InventoryItem {
     @NotNull @PositiveOrZero
     private Integer lockedQuantity = 0;
 
-    @Column(name = "quality", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(Types.SMALLINT)
+    @Column(name = "quality", nullable = false)
     @NotNull @Min(0) @Max(100)
     private Integer quality = 100;
 

@@ -1,0 +1,446 @@
+using System.Collections.Generic;
+using FarmLife.Core;
+using FarmLife.Core.Network;
+using FarmLife.Inventory;
+using FarmLife.TimeSystem;
+using UnityEngine;
+
+namespace FarmLife.Farming
+{
+    /// <summary>
+    /// Coordinates farming actions (till, plant, water, harvest, clear) on CropPlots.
+    /// Sends requests to Backend first in online mode, and updates visuals only upon server confirmation.
+    /// Preserves PlayerFarming.cs.meta GUID compatibility.
+    /// </summary>
+    public class FarmingController : MonoBehaviour
+    {
+        public static FarmingController Instance { get; private set; }
+
+        [Header("Catalog")]
+        [SerializeField] private CropDatabase cropDatabase;
+
+        private readonly Dictionary<string, CropPlot> plotViews = new();
+        private readonly Dictionary<string, CropData> cropCatalog = new();
+
+        private FarmingService service;
+        public FarmingService Service => service;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            EnsureService();
+            LoadCatalog();
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnFarmSynced += SyncPlotsFromServer;
+            GameEvents.OnTimeAdvanced += HandleTimeAdvanced;
+            GameEvents.OnDayChanged += HandleDayChanged;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnFarmSynced -= SyncPlotsFromServer;
+            GameEvents.OnTimeAdvanced -= HandleTimeAdvanced;
+            GameEvents.OnDayChanged -= HandleDayChanged;
+        }
+
+        public void BindService(FarmingService fService)
+        {
+            service = fService;
+            RegisterScenePlots();
+        }
+
+        private void EnsureService()
+        {
+            if (service == null)
+            {
+                service = GetComponent<FarmingService>();
+                if (service == null) service = gameObject.AddComponent<FarmingService>();
+            }
+        }
+
+        private void LoadCatalog()
+        {
+            if (cropDatabase == null) cropDatabase = Resources.Load<CropDatabase>("CropDatabase");
+            if (cropDatabase != null)
+            {
+                foreach (var c in cropDatabase.AllCrops)
+                {
+                    if (c != null) cropCatalog[c.CropCode] = c;
+                }
+            }
+        }
+
+        public void RegisterCropData(CropData data)
+        {
+            if (data != null) cropCatalog[data.CropCode] = data;
+        }
+
+        public CropData GetCropData(string cropCode)
+        {
+            if (string.IsNullOrEmpty(cropCode)) return null;
+            cropCatalog.TryGetValue(cropCode, out var c);
+            return c;
+        }
+
+        public CropData FindCropBySeed(ItemDefinition seed)
+        {
+            if (seed == null) return null;
+            foreach (var kvp in cropCatalog)
+            {
+                if (kvp.Value.SeedItem == seed || kvp.Value.SeedItemCode == seed.ItemCode) return kvp.Value;
+            }
+            return cropDatabase != null ? cropDatabase.GetCropBySeed(seed) : null;
+        }
+
+        public void RegisterScenePlots()
+        {
+            var found = FindObjectsByType<CropPlot>(FindObjectsInactive.Exclude);
+            System.Array.Sort(found, (a, b) => string.CompareOrdinal(a.name, b.name));
+            plotViews.Clear();
+            for (int i = 0; i < found.Length; i++)
+            {
+                found[i].InitializePlot(this);
+                string key = string.IsNullOrEmpty(found[i].PlotId) || plotViews.ContainsKey(found[i].PlotId)
+                    ? $"{found[i].name}_{i}"
+                    : found[i].PlotId;
+                plotViews[key] = found[i];
+            }
+            SyncPlotsFromServer();
+        }
+
+        public void SyncPlotsFromServer()
+        {
+            if (service == null) return;
+
+            if (service.ServerCropsCatalog != null)
+            {
+                foreach (var c in service.ServerCropsCatalog)
+                {
+                    if (c == null || string.IsNullOrEmpty(c.CropCode)) continue;
+                    if (!cropCatalog.ContainsKey(c.CropCode))
+                    {
+                        var runtime = CropData.CreateRuntime(
+                            c.CropCode, c.Name, c.SeedItemCode, c.HarvestItemCode,
+                            c.StageDurations != null ? c.StageDurations.ToArray() : new[] { 15, 20, 30 },
+                            c.MinYield, c.MaxYield, c.RegrowSec.HasValue && c.RegrowSec.Value > 0
+                        );
+                        cropCatalog[c.CropCode] = runtime;
+                    }
+                }
+            }
+
+            if (service.ServerPlots == null || service.ServerPlots.Count == 0) return;
+
+            var allViews = new List<CropPlot>(plotViews.Values);
+            allViews.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+            var boundViews = new HashSet<CropPlot>();
+            var unmatchedServer = new List<PlotResponse>();
+
+            foreach (var serverPlot in service.ServerPlots)
+            {
+                if (plotViews.TryGetValue(serverPlot.PlotId, out var matched) && matched != null && !boundViews.Contains(matched))
+                {
+                    matched.PlotState.SyncFromServer(serverPlot);
+                    matched.UpdateVisuals();
+                    boundViews.Add(matched);
+                }
+                else
+                {
+                    unmatchedServer.Add(serverPlot);
+                }
+            }
+
+            if (unmatchedServer.Count == 0) return;
+
+            var coordLookup = new Dictionary<long, CropPlot>();
+            for (int i = 0; i < allViews.Count; i++)
+            {
+                var v = allViews[i];
+                if (v == null || boundViews.Contains(v) || v.IsGreenhouse) continue;
+                long key = PlotCoordKey(Mathf.FloorToInt(v.transform.position.x), Mathf.FloorToInt(v.transform.position.y));
+                if (!coordLookup.ContainsKey(key)) coordLookup[key] = v;
+            }
+
+            var stillUnmatched = new List<PlotResponse>();
+            foreach (var serverPlot in unmatchedServer)
+            {
+                long key = PlotCoordKey(serverPlot.CoordX, serverPlot.CoordY);
+                if (coordLookup.TryGetValue(key, out var coordView) && !boundViews.Contains(coordView))
+                {
+                    BindServerPlotToView(coordView, serverPlot);
+                    boundViews.Add(coordView);
+                }
+                else
+                {
+                    stillUnmatched.Add(serverPlot);
+                }
+            }
+
+            if (stillUnmatched.Count > 0)
+            {
+                var freeViews = new List<CropPlot>();
+                for (int i = 0; i < allViews.Count; i++)
+                {
+                    if (allViews[i] != null && !boundViews.Contains(allViews[i]))
+                        freeViews.Add(allViews[i]);
+                }
+
+                int count = Mathf.Min(stillUnmatched.Count, freeViews.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    BindServerPlotToView(freeViews[i], stillUnmatched[i]);
+                    boundViews.Add(freeViews[i]);
+                }
+            }
+        }
+
+        private static long PlotCoordKey(int x, int y) => ((long)x << 32) ^ (uint)y;
+
+        private void BindServerPlotToView(CropPlot view, PlotResponse serverPlot)
+        {
+            if (view == null || serverPlot == null) return;
+            var staleKeys = new List<string>();
+            foreach (var kv in plotViews)
+            {
+                if (kv.Value == view) staleKeys.Add(kv.Key);
+            }
+            for (int i = 0; i < staleKeys.Count; i++) plotViews.Remove(staleKeys[i]);
+
+            view.SetServerPlotId(serverPlot.PlotId);
+            view.PlotState.SyncFromServer(serverPlot);
+            plotViews[serverPlot.PlotId] = view;
+            view.UpdateVisuals();
+        }
+
+        public async void ExecutePlotAction(CropPlot plot, ItemDefinition heldDef, InventoryController invCtrl, EnergyController energyCtrl)
+        {
+            if (plot == null || plot.PlotState == null) return;
+            var state = plot.PlotState;
+
+            if (!state.IsUnlocked)
+            {
+                GameEvents.TriggerNotification("Ô đất bị khóa", "Bạn cần mở khóa ô đất này trước.");
+                return;
+            }
+
+            // 1. Cây héo -> Dọn sạch
+            if (state.IsWithered)
+            {
+                if (heldDef == null || heldDef.ToolType == ToolType.Sickle)
+                {
+                    if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.CLEAR_WITHERED_ENERGY_COST)) return;
+                    if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                    {
+                        var clrRes = await service.ClearPlotAsync(state.PlotId);
+                        if (!clrRes.IsSuccess)
+                        {
+                            GameEvents.TriggerNotification("Dọn đất thất bại", clrRes.FriendlyErrorMessage);
+                            return;
+                        }
+                    }
+                    energyCtrl?.TrySpend(GameConstants.CLEAR_WITHERED_ENERGY_COST);
+                    state.ClearCrop();
+                    plot.UpdateVisuals();
+                    GameEvents.TriggerPlotCleared(state.PlotId);
+                }
+                else
+                {
+                    GameEvents.TriggerNotification("Cần dùng Liềm", "Hãy cầm Liềm để dọn cây héo.");
+                }
+                return;
+            }
+
+            // 2. Cây đã chín -> Thu hoạch (BE authoritative)
+            if (state.IsReady)
+            {
+                if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.HARVEST_ENERGY_COST))
+                {
+                    GameEvents.TriggerNotification("Hết năng lượng", "Hãy về giường ngủ để hồi phục!");
+                    return;
+                }
+
+                if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                {
+                    var res = await service.HarvestCropAsync(state.PlotId);
+                    if (!res.IsSuccess)
+                    {
+                        GameEvents.TriggerNotification("Thu hoạch thất bại", res.FriendlyErrorMessage);
+                        return;
+                    }
+
+                    energyCtrl?.TrySpend(GameConstants.HARVEST_ENERGY_COST);
+                    state.ClearCrop();
+                    plot.UpdateVisuals();
+                    if (res.Data != null)
+                    {
+                        GameEvents.TriggerCropHarvested(state.PlotId, res.Data.HarvestItemCode, res.Data.Quantity, state.IsGreenhouse);
+                        GameEvents.TriggerNotification("Thu hoạch thành công", $"+{res.Data.Quantity}x {res.Data.HarvestItemCode} (+{res.Data.ExpGained} XP)");
+                        if (invCtrl != null && invCtrl.Service != null) await invCtrl.Service.FetchInventoryAsync();
+                    }
+                }
+                else
+                {
+                    // Offline fallback
+                    var def = GetCropData(state.Crop.CropCode);
+                    if (def == null) return;
+                    energyCtrl?.TrySpend(GameConstants.HARVEST_ENERGY_COST);
+                    int qty = Random.Range(def.MinYield, def.MaxYield + 1);
+                    invCtrl?.AddItemToBackpack(def.HarvestItemCode, qty, out _);
+                    if (def.RegrowAfterHarvest) state.Crop.ResetForRegrowth(def.RegrowToStage);
+                    else state.ClearCrop();
+                    plot.UpdateVisuals();
+                    GameEvents.TriggerCropHarvested(state.PlotId, def.CropCode, qty, state.IsGreenhouse);
+                }
+                return;
+            }
+
+            // 3. Cuốc đất
+            if (heldDef != null && heldDef.ToolType == ToolType.Hoe && state.SoilState == SoilState.Empty)
+            {
+                if (energyCtrl != null && !energyCtrl.TrySpend(GameConstants.TILL_ENERGY_COST)) return;
+                state.Till();
+                plot.UpdateVisuals();
+                GameEvents.TriggerPlotCleared(state.PlotId);
+                return;
+            }
+
+            // 4. Tưới nước
+            if (heldDef != null && heldDef.ToolType == ToolType.WateringCan)
+            {
+                if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.WATER_ENERGY_COST)) return;
+
+                if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                {
+                    var res = await service.WaterPlotAsync(state.PlotId);
+                    if (!res.IsSuccess)
+                    {
+                        GameEvents.TriggerNotification("Không thể tưới", res.FriendlyErrorMessage);
+                        return;
+                    }
+                    if (res.Data != null) state.SyncFromServer(res.Data);
+                }
+                else
+                {
+                    long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
+                    state.Water(min);
+                }
+
+                energyCtrl?.TrySpend(GameConstants.WATER_ENERGY_COST);
+                plot.UpdateVisuals();
+                GameEvents.TriggerPlotWatered(state.PlotId);
+                return;
+            }
+
+            // 5. Gieo hạt
+            if (heldDef != null && heldDef.Category == ItemType.Seed)
+            {
+                var cropDef = FindCropBySeed(heldDef);
+                if (cropDef == null)
+                {
+                    GameEvents.TriggerNotification("Lỗi hạt giống", "Không tìm thấy dữ liệu cây trồng cho hạt giống này.");
+                    return;
+                }
+
+                Season season = TimeController.Instance != null ? TimeController.Instance.CurrentSeason : Season.Spring;
+                if (!state.IsGreenhouse && !cropDef.IsSeasonSuitable(season))
+                {
+                    GameEvents.TriggerNotification("Sai mùa vụ", $"{cropDef.DisplayName} không hợp mùa này (trừ Nhà Kính)!");
+                    return;
+                }
+
+                if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.PLANT_ENERGY_COST)) return;
+
+                if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                {
+                    state.SetPending(true);
+                    plot.UpdateVisuals();
+
+                    var res = await service.PlantCropAsync(state.PlotId, cropDef.CropCode);
+                    if (!res.IsSuccess)
+                    {
+                        state.SetPending(false);
+                        plot.UpdateVisuals();
+                        GameEvents.TriggerNotification("Gieo hạt thất bại", res.FriendlyErrorMessage);
+                        return;
+                    }
+
+                    if (res.Data != null) state.Plant(res.Data.CropCode, 0);
+                    state.SetPending(true); // Sẽ được xóa pending khi WebSocket reservation.resolved.v1 về
+                    energyCtrl?.TrySpend(GameConstants.PLANT_ENERGY_COST);
+                    plot.UpdateVisuals();
+                    GameEvents.TriggerCropPlanted(state.PlotId, cropDef.CropCode, state.IsGreenhouse);
+                }
+                else
+                {
+                    if (state.SoilState == SoilState.Empty)
+                    {
+                        GameEvents.TriggerNotification("Chưa cuốc đất", "Hãy dùng cuốc xới đất trước!");
+                        return;
+                    }
+                    long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
+                    energyCtrl?.TrySpend(GameConstants.PLANT_ENERGY_COST);
+                    state.Plant(cropDef.CropCode, min);
+                    invCtrl?.ConsumeSelectedHotbarItem(1);
+                    plot.UpdateVisuals();
+                    GameEvents.TriggerCropPlanted(state.PlotId, cropDef.CropCode, state.IsGreenhouse);
+                }
+            }
+        }
+
+        private void HandleTimeAdvanced(int min, int h, int d, Season s, int y, WeatherType w)
+        {
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+            {
+                foreach (var kvp in plotViews)
+                {
+                    var p = kvp.Value;
+                    if (p.PlotState?.Crop == null) continue;
+                    var def = GetCropData(p.PlotState.Crop.CropCode);
+                    int stages = def != null ? def.TotalStages : 3;
+                    p.PlotState.Crop.RefreshOnlineProgress(stages);
+                    p.UpdateVisuals();
+                }
+                return;
+            }
+
+            foreach (var kvp in plotViews)
+            {
+                var p = kvp.Value;
+                if (p.PlotState?.Crop == null) continue;
+                var def = GetCropData(p.PlotState.Crop.CropCode);
+                p.PlotState.Crop.AdvanceGrowth(1, def);
+                p.UpdateVisuals();
+            }
+        }
+
+        private void HandleDayChanged(int day, Season season, int year)
+        {
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+            {
+                _ = service?.FetchPlotsAsync();
+                return;
+            }
+
+            WeatherType weather = TimeController.Instance != null ? TimeController.Instance.CurrentWeather : WeatherType.Sunny;
+            long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
+
+            foreach (var kvp in plotViews)
+            {
+                var st = kvp.Value.PlotState;
+                if (st == null || !st.IsUnlocked) continue;
+                if (!st.IsGreenhouse && (weather == WeatherType.Rainy || weather == WeatherType.Stormy)) st.Water(min);
+                else st.Crop?.DrainDailyMoisture();
+                kvp.Value.UpdateVisuals();
+            }
+        }
+    }
+}

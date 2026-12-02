@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using FarmLife.Core;
+using FarmLife.Core.Network;
+using FarmLife.Inventory;
+using FarmLife.Progression;
+using UnityEngine;
+
+namespace FarmLife.Trading
+{
+    /// <summary>
+    /// Merchant shop controller (Player actively buys/sells with AI-managed dynamic prices).
+    /// </summary>
+    public class MerchantController : MonoBehaviour
+    {
+        private readonly List<ShopOffer> defaultOffers = new();
+        private TradingService tradingService;
+        private InventoryController inventoryController;
+        private PlayerLevelController levelController;
+
+        public IReadOnlyList<ShopOffer> Offers => defaultOffers;
+        public TradingService Service => tradingService;
+
+        private void Awake()
+        {
+            tradingService = GetComponent<TradingService>() ?? gameObject.AddComponent<TradingService>();
+            SeedDefaultMerchantCatalog();
+        }
+
+        public void Bind(InventoryController invCtrl, PlayerLevelController lvlCtrl)
+        {
+            inventoryController = invCtrl;
+            levelController = lvlCtrl;
+        }
+
+        private void SeedDefaultMerchantCatalog()
+        {
+            defaultOffers.Clear();
+            defaultOffers.Add(new ShopOffer { OfferId = "offer_wheat", ItemCode = "seed_wheat", DisplayName = "Hạt Lúa Mì", UnitPrice = 20, RequiredLevel = 1 });
+            defaultOffers.Add(new ShopOffer { OfferId = "offer_carrot", ItemCode = "seed_carrot", DisplayName = "Hạt Cà Rốt", UnitPrice = 30, RequiredLevel = 1 });
+            defaultOffers.Add(new ShopOffer { OfferId = "offer_tomato", ItemCode = "seed_tomato", DisplayName = "Hạt Cà Chua", UnitPrice = 50, RequiredLevel = 2 });
+            defaultOffers.Add(new ShopOffer { OfferId = "offer_pumpkin", ItemCode = "seed_pumpkin", DisplayName = "Hạt Bí Ngô", UnitPrice = 100, RequiredLevel = 3 });
+        }
+
+        public long GetDynamicPrice(ShopOffer offer)
+        {
+            return tradingService != null ? tradingService.GetAiPriceForItem(offer.ItemCode, offer.UnitPrice) : offer.UnitPrice;
+        }
+
+        public async Task RefreshMarketPricesAsync()
+        {
+            if (tradingService == null) return;
+            await tradingService.FetchMarketSnapshotAsync();
+            if (tradingService.NpcOffers != null && tradingService.NpcOffers.Count > 0)
+            {
+                defaultOffers.Clear();
+                foreach (var o in tradingService.NpcOffers)
+                {
+                    if (o == null || string.IsNullOrEmpty(o.ItemCode)) continue;
+                    defaultOffers.Add(new ShopOffer
+                    {
+                        OfferId = o.ItemCode,
+                        ItemCode = o.ItemCode,
+                        DisplayName = string.IsNullOrEmpty(o.ItemName) ? o.ItemCode : o.ItemName,
+                        UnitPrice = o.BuyPrice > 0 ? o.BuyPrice : 10,
+                        RequiredLevel = 1
+                    });
+                }
+            }
+        }
+
+        public async Task<bool> BuyOfferAsync(ShopOffer offer, int qty = 1)
+        {
+            if (offer == null || qty <= 0 || levelController == null || inventoryController == null) return false;
+
+            if (levelController.Profile.Progression.Level < offer.RequiredLevel)
+            {
+                GameEvents.TriggerNotification("Chưa đủ cấp", $"Cần cấp {offer.RequiredLevel} để mua {offer.DisplayName}!");
+                return false;
+            }
+
+            long unitPrice = GetDynamicPrice(offer);
+            long totalCost = unitPrice * qty;
+
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+            {
+                var res = !string.IsNullOrEmpty(offer.ListingId)
+                    ? await tradingService.BuyListingAsync(offer.ListingId, qty)
+                    : null;
+
+                if (res != null)
+                {
+                    if (!res.IsSuccess)
+                    {
+                        GameEvents.TriggerNotification("Mua thất bại", res.FriendlyErrorMessage);
+                        return false;
+                    }
+                }
+                else
+                {
+                    var npcRes = await tradingService.NpcBuyAsync(offer.ItemCode, qty);
+                    if (!npcRes.IsSuccess)
+                    {
+                        GameEvents.TriggerNotification("Mua thất bại", npcRes.FriendlyErrorMessage);
+                        return false;
+                    }
+                }
+
+                await Task.WhenAll(levelController.RefreshWalletAsync(), inventoryController.Service.FetchInventoryAsync());
+                GameEvents.TriggerNotification("Mua hàng thành công", $"Đã mua {qty}x {offer.DisplayName}!");
+                return true;
+            }
+
+            if (!levelController.Wallet.CanAfford(totalCost))
+            {
+                GameEvents.TriggerNotification("Không đủ tiền", $"Cần {totalCost} Coins (hiện có: {levelController.Wallet.TotalCoins}).");
+                return false;
+            }
+
+            levelController.Wallet.DeductCoins(totalCost);
+            inventoryController.AddItemToBackpack(offer.ItemCode, qty, out _);
+            GameEvents.TriggerNotification("Mua thành công", $"Đã mua {qty}x {offer.DisplayName} (-{totalCost} Coins).");
+            return true;
+        }
+
+        public async Task<bool> SellItemFromBackpackAsync(string itemCode, int qty, long unitPrice)
+        {
+            if (inventoryController == null || inventoryController.Backpack == null || qty <= 0) return false;
+
+            int owned = inventoryController.Backpack.CountTotal(itemCode);
+            if (owned < qty)
+            {
+                GameEvents.TriggerNotification("Không đủ hàng", $"Bạn chỉ có {owned}x {itemCode}.");
+                return false;
+            }
+
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+            {
+                var res = await tradingService.NpcSellAsync(itemCode, qty);
+                if (!res.IsSuccess)
+                {
+                    GameEvents.TriggerNotification("Bán thất bại", res.FriendlyErrorMessage);
+                    return false;
+                }
+                await Task.WhenAll(levelController.RefreshWalletAsync(), inventoryController.Service.FetchInventoryAsync());
+                long got = res.Data != null ? res.Data.TotalPrice : unitPrice * qty;
+                GameEvents.TriggerNotification("Bán thành công", $"Đã bán {qty}x {itemCode} (+{got} Coins)!");
+                return true;
+            }
+
+            inventoryController.Backpack.RemoveItem(itemCode, qty);
+            inventoryController.Backpack.NotifyChanged();
+            GameEvents.TriggerContainerChanged(GameConstants.CONTAINER_BACKPACK);
+            long earned = unitPrice * qty;
+            levelController?.Wallet.AddCoins(earned);
+            GameEvents.TriggerNotification("Bán thành công", $"+{earned} Coins!");
+            return true;
+        }
+    }
+}

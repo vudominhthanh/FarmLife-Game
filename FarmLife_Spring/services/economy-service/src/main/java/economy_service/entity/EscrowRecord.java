@@ -1,6 +1,6 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.EscrowReason;
+import economy_service.entity.enums.EscrowReason;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;

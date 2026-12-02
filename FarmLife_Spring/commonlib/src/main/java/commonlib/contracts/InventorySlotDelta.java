@@ -1,4 +1,4 @@
-package contracts;
+package commonlib.contracts;
 
 import java.util.UUID;
 

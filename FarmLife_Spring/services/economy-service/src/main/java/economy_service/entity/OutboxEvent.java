@@ -1,6 +1,6 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.OutboxStatus;
+import economy_service.entity.enums.OutboxStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.sql.Types;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -46,7 +47,8 @@ public class OutboxEvent {
     @NotNull
     private OutboxStatus status = OutboxStatus.PENDING;
 
-    @Column(name = "retry_count", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(Types.SMALLINT)
+    @Column(name = "retry_count", nullable = false)
     @NotNull @PositiveOrZero
     private Integer retryCount = 0;
 

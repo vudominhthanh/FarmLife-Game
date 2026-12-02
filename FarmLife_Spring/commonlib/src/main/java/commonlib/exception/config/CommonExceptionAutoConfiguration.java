@@ -1,6 +1,6 @@
-package exception.config;
+package commonlib.exception.config;
 
-import exception.GlobalExceptionHandler;
+import commonlib.exception.GlobalExceptionHandler;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;

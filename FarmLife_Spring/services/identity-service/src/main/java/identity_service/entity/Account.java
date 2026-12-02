@@ -1,6 +1,6 @@
-package entity;
+package identity_service.entity;
 
-import entity.enums.AccountStatus;
+import identity_service.entity.enums.AccountStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;

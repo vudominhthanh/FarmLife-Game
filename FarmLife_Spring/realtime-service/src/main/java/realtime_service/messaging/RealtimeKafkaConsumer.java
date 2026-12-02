@@ -1,9 +1,9 @@
 package realtime_service.messaging;
 
-import contracts.EventEnvelope;
-import contracts.KafkaTopics;
-import contracts.InventoryUpdatedEvent;
-import contracts.ReservationResolvedEvent;
+import commonlib.contracts.EventEnvelope;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.InventoryUpdatedEvent;
+import commonlib.contracts.ReservationResolvedEvent;
 import realtime_service.redis.RedisWsPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

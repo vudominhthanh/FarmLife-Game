@@ -1,4 +1,4 @@
-package exception.config;
+package commonlib.exception.config;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.MessageSource;

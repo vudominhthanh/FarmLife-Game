@@ -1,7 +1,7 @@
-package entity;
+package identity_service.entity;
 
 import tools.jackson.databind.JsonNode;
-import entity.enums.OutboxStatus;
+import identity_service.entity.enums.OutboxStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import org.hibernate.annotations.JdbcTypeCode;

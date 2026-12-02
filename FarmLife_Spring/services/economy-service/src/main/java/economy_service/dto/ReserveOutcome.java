@@ -1,6 +1,6 @@
-package dto;
+package economy_service.dto;
 
-import contracts.InventorySlotDelta;
+import commonlib.contracts.InventorySlotDelta;
 
 import java.util.List;
 

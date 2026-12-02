@@ -1,15 +1,15 @@
-package service;
+package identity_service.service;
 
-import dto.DeviceResponse;
-import dto.RegisterDeviceRequest;
-import entity.Device;
-import entity.Player;
-import entity.enums.Platform;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.IdentityMapper;
-import repository.DeviceRepository;
-import repository.PlayerRepository;
+import identity_service.dto.DeviceResponse;
+import identity_service.dto.RegisterDeviceRequest;
+import identity_service.entity.Device;
+import identity_service.entity.Player;
+import identity_service.entity.enums.Platform;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import identity_service.mapper.IdentityMapper;
+import identity_service.repository.DeviceRepository;
+import identity_service.repository.PlayerRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

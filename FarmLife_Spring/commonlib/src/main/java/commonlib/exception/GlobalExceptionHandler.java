@@ -1,4 +1,4 @@
-package exception;
+package commonlib.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;

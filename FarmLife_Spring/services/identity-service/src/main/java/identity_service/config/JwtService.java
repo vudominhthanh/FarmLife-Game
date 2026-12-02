@@ -1,8 +1,7 @@
-package config;
+package identity_service.config;
 
-import config.JwtProperties;
-import entity.Account;
-import entity.Player;
+import identity_service.entity.Account;
+import identity_service.entity.Player;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;

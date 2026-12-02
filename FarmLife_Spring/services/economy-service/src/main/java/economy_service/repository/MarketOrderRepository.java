@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.MarketOrder;
+import economy_service.entity.MarketOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

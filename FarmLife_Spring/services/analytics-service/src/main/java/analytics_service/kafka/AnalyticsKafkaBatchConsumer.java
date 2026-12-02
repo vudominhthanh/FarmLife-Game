@@ -5,7 +5,7 @@ import analytics_service.entity.ProcessedEvent;
 import analytics_service.repository.EventRepository;
 import analytics_service.repository.ProcessedEventRepository;
 import analytics_service.service.PlayerMetricsService;
-import contracts.KafkaTopics;
+import commonlib.contracts.KafkaTopics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;

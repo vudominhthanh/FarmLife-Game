@@ -1,7 +1,7 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.ReservationReason;
-import entity.enums.ReservationStatus;
+import economy_service.entity.enums.ReservationReason;
+import economy_service.entity.enums.ReservationStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Getter;

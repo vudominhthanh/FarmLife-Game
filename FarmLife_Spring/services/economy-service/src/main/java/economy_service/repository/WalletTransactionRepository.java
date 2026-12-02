@@ -1,11 +1,11 @@
-package repository;
+package economy_service.repository;
 
-import entity.WalletTransaction;
+import economy_service.entity.WalletTransaction;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface WalletTransactionRepository extends JpaRepository<WalletTransaction, UUID> {
-    List<WalletTransaction> findAllByWallet_WalletIdOrderByCreatedAtDesc(UUID walletId);
+    List<WalletTransaction> findAllByWalletIdOrderByCreatedAtDesc(UUID walletId);
 }

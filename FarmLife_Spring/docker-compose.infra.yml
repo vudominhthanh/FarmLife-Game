@@ -8,15 +8,13 @@ services:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./infra/postgres/01-init-seven-databases.sh:/docker-entrypoint-initdb.d/01-init-seven-databases.sh:ro
-    command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=512MB"]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d identity_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - farmlife-net
+      - type: bind
+        source: ./infra/postgres/01-init-databases.sh
+        target: /docker-entrypoint-initdb.d/01-init-databases.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    command: [ "postgres", "-c", "max_connections=300", "-c", "shared_buffers=512MB" ]
 
   redis:
     image: redis:7.2-alpine

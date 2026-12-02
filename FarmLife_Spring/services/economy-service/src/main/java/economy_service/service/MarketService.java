@@ -1,6 +1,6 @@
-package service;
+package economy_service.service;
 
-import dto.*;
+import economy_service.dto.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,4 +14,11 @@ public interface MarketService {
     void cancelListing(UUID sellerId, UUID listingId);
     List<MarketTickerResponse> getTickers();
     List<PriceCandleResponse> getCandles(String itemCode, int limit);
+    List<NpcShopOfferResponse> getNpcOffers();
+    NpcVisitorResponse getCurrentNpcVisitor(UUID playerId);
+    NpcTradeResponse npcBuy(UUID playerId, NpcTradeRequest request);
+    NpcTradeResponse npcSell(UUID playerId, NpcTradeRequest request);
+    List<VillagerOrderResponse> getVillagerOrders(UUID playerId);
+    NpcTradeResponse fulfillVillagerOrder(UUID playerId, UUID orderId, FulfillVillagerOrderRequest request);
+    NpcTradeResponse fulfillVillagerOrderBundle(UUID playerId, FulfillVillagerBundleRequest request);
 }

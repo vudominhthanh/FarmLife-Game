@@ -1,7 +1,7 @@
-package repository;
+package identity_service.repository;
 
-import entity.*;
-import entity.enums.OutboxStatus;
+import identity_service.entity.*;
+import identity_service.entity.enums.OutboxStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;

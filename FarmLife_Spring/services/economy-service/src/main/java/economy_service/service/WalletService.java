@@ -1,6 +1,6 @@
-package service;
+package economy_service.service;
 
-import dto.WalletBalanceResponse;
+import economy_service.dto.WalletBalanceResponse;
 
 import java.util.UUID;
 

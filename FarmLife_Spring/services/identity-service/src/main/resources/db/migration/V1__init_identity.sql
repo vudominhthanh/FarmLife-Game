@@ -13,8 +13,8 @@ CREATE TABLE identity.accounts (
     email            CITEXT UNIQUE,
     phone            VARCHAR(20) UNIQUE,
     password_hash    TEXT NOT NULL,
-    status           VARCHAR(20) NOT NULL DEFAULT 'active'
-                     CHECK (status IN ('active','suspended','banned','deleted')),
+    status           VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                     CHECK (status IN ('active','suspended','banned','deleted','ACTIVE','SUSPENDED','BANNED','DELETED')),
     email_verified   BOOLEAN NOT NULL DEFAULT FALSE,
     failed_attempts  SMALLINT NOT NULL DEFAULT 0,
     locked_until     TIMESTAMPTZ,
@@ -22,6 +22,7 @@ CREATE TABLE identity.accounts (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_accounts_status ON identity.accounts(status);
 
 CREATE TABLE identity.players (
     player_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -30,12 +31,12 @@ CREATE TABLE identity.players (
     display_name   VARCHAR(50) NOT NULL,
     region         VARCHAR(10) NOT NULL DEFAULT 'sea',
     language       VARCHAR(10) NOT NULL DEFAULT 'vi',
-    status         VARCHAR(20) NOT NULL DEFAULT 'active'
-                   CHECK (status IN ('active','suspended','banned','deleted')),
+    status         VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                   CHECK (status IN ('active','suspended','banned','deleted','ACTIVE','SUSPENDED','BANNED','DELETED')),
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_login_at  TIMESTAMPTZ
 );
-CREATE INDEX idx_players_region ON identity.players(region) WHERE status = 'active';
+CREATE INDEX idx_players_region ON identity.players(region) WHERE status IN ('active','ACTIVE');
 
 -- ============ SESSIONS & DEVICES ============
 CREATE TABLE identity.sessions (
@@ -59,7 +60,7 @@ CREATE UNIQUE INDEX idx_sessions_token ON identity.sessions(access_token_hash)
 CREATE TABLE identity.devices (
     device_id      VARCHAR(100) PRIMARY KEY,
     player_id      UUID REFERENCES identity.players(player_id) ON DELETE CASCADE,
-    platform       VARCHAR(20) NOT NULL CHECK (platform IN ('ios','android','web','pc')),
+    platform       VARCHAR(20) NOT NULL CHECK (platform IN ('ios','android','web','pc','IOS','ANDROID','WEB','PC')),
     push_token     TEXT,
     first_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_seen_at   TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -125,7 +126,8 @@ CREATE TABLE identity.playstyles (
     preferred_animal_codes TEXT[] DEFAULT '{}',
     play_style_tag         VARCHAR(30)
                            CHECK (play_style_tag IN
-                           ('casual','hardcore','trader','social','collector')),
+                           ('casual','hardcore','trader','social','collector',
+                            'CASUAL','HARDCORE','TRADER','SOCIAL','COLLECTOR')),
     tags                   JSONB NOT NULL DEFAULT '{}',
     ai_profiled_at         TIMESTAMPTZ,
     version                BIGINT NOT NULL DEFAULT 0,
@@ -168,13 +170,13 @@ CREATE TABLE identity.outbox_events (
     event_type      VARCHAR(80) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER')),
+                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER','pending','published','failed','dead_letter')),
     retry_count     SMALLINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at    TIMESTAMPTZ
 );
 CREATE INDEX idx_outbox_pending ON identity.outbox_events(created_at)
-    WHERE status = 'PENDING';
+    WHERE status IN ('PENDING','pending');
 
 CREATE TABLE identity.processed_events (
     event_id        UUID NOT NULL,

@@ -1,7 +1,7 @@
-package repository;
+package economy_service.repository;
 
-import contracts.InventorySlotDelta;
-import entity.enums.MailboxSourceType;
+import commonlib.contracts.InventorySlotDelta;
+import economy_service.entity.enums.MailboxSourceType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -300,4 +300,139 @@ public class InventoryNativeRepository {
                 .addValue("reason", reason)
                 .addValue("refId", refId));
     }
+
+    public void moveOrSwapSlot(UUID inventoryId, int capacity, int fromSlotIndex, int toSlotIndex, Integer requestedQty) {
+        if (fromSlotIndex == toSlotIndex) return;
+        if (fromSlotIndex < 0 || fromSlotIndex >= capacity || toSlotIndex < 0 || toSlotIndex >= capacity) {
+            throw new IllegalArgumentException("Slot index out of range");
+        }
+
+        jdbc.getJdbcOperations().execute(
+                "SELECT pg_advisory_xact_lock(hashtext('" + inventoryId + "'))"
+        );
+
+        String selectSlotSql = """
+                SELECT i.slot_id, i.item_code, i.quantity, i.locked_quantity, i.quality, i.instance_data::text AS instance_json, c.max_stack
+                FROM economy.inventory_items i
+                JOIN economy.items_catalog c ON c.item_code = i.item_code
+                WHERE i.inventory_id = :invId AND i.slot_index = :slotIdx
+                FOR UPDATE
+                """;
+
+        var fromRows = jdbc.query(selectSlotSql,
+                new MapSqlParameterSource().addValue("invId", inventoryId).addValue("slotIdx", (short) fromSlotIndex),
+                (rs, rowNum) -> new SlotRow(
+                        UUID.fromString(rs.getString("slot_id")),
+                        rs.getString("item_code"),
+                        rs.getInt("quantity"),
+                        rs.getInt("locked_quantity"),
+                        rs.getShort("quality"),
+                        rs.getString("instance_json"),
+                        rs.getInt("max_stack")
+                ));
+        if (fromRows.isEmpty()) {
+            throw new IllegalStateException("SOURCE_SLOT_EMPTY");
+        }
+        SlotRow from = fromRows.get(0);
+        if (from.lockedQuantity() > 0) {
+            throw new IllegalStateException("SOURCE_SLOT_LOCKED");
+        }
+
+        int moveQty = requestedQty == null ? from.quantity() : requestedQty;
+        if (moveQty <= 0 || moveQty > from.quantity()) {
+            throw new IllegalArgumentException("INVALID_MOVE_QUANTITY");
+        }
+
+        var toRows = jdbc.query(selectSlotSql,
+                new MapSqlParameterSource().addValue("invId", inventoryId).addValue("slotIdx", (short) toSlotIndex),
+                (rs, rowNum) -> new SlotRow(
+                        UUID.fromString(rs.getString("slot_id")),
+                        rs.getString("item_code"),
+                        rs.getInt("quantity"),
+                        rs.getInt("locked_quantity"),
+                        rs.getShort("quality"),
+                        rs.getString("instance_json"),
+                        rs.getInt("max_stack")
+                ));
+
+        if (toRows.isEmpty()) {
+            if (moveQty == from.quantity()) {
+                jdbc.update("UPDATE economy.inventory_items SET slot_index = :toIdx, version = version + 1 WHERE slot_id = :slotId",
+                        new MapSqlParameterSource().addValue("toIdx", (short) toSlotIndex).addValue("slotId", from.slotId()));
+            } else {
+                jdbc.update("UPDATE economy.inventory_items SET quantity = quantity - :qty, version = version + 1 WHERE slot_id = :slotId",
+                        new MapSqlParameterSource().addValue("qty", moveQty).addValue("slotId", from.slotId()));
+                jdbc.update("""
+                        INSERT INTO economy.inventory_items
+                            (inventory_id, slot_index, item_code, quantity, locked_quantity, quality, instance_data, version)
+                        VALUES
+                            (:invId, :toIdx, :itemCode, :qty, 0, :quality, CAST(:inst AS jsonb), 0)
+                        """,
+                        new MapSqlParameterSource()
+                                .addValue("invId", inventoryId)
+                                .addValue("toIdx", (short) toSlotIndex)
+                                .addValue("itemCode", from.itemCode())
+                                .addValue("qty", moveQty)
+                                .addValue("quality", from.quality())
+                                .addValue("inst", from.instanceJson() != null ? from.instanceJson() : "{}"));
+            }
+            return;
+        }
+
+        SlotRow to = toRows.get(0);
+        if (to.lockedQuantity() > 0) {
+            throw new IllegalStateException("TARGET_SLOT_LOCKED");
+        }
+
+        if (from.itemCode().equals(to.itemCode()) && from.quality() == to.quality() && to.quantity() < from.maxStack()) {
+            int transfer = Math.min(moveQty, from.maxStack() - to.quantity());
+            jdbc.update("UPDATE economy.inventory_items SET quantity = quantity + :qty, version = version + 1 WHERE slot_id = :slotId",
+                    new MapSqlParameterSource().addValue("qty", transfer).addValue("slotId", to.slotId()));
+            if (transfer == from.quantity()) {
+                jdbc.update("DELETE FROM economy.inventory_items WHERE slot_id = :slotId",
+                        new MapSqlParameterSource().addValue("slotId", from.slotId()));
+            } else {
+                jdbc.update("UPDATE economy.inventory_items SET quantity = quantity - :qty, version = version + 1 WHERE slot_id = :slotId",
+                        new MapSqlParameterSource().addValue("qty", transfer).addValue("slotId", from.slotId()));
+            }
+            return;
+        }
+
+        if (moveQty != from.quantity()) {
+            throw new IllegalArgumentException("CANNOT_SPLIT_ONTO_OCCUPIED_SLOT");
+        }
+
+        // Swap slot payloads cleanly without colliding with UNIQUE(inventory_id, slot_index)
+        String updatePayloadSql = """
+                UPDATE economy.inventory_items
+                SET item_code = :itemCode,
+                    quantity = :qty,
+                    quality = :quality,
+                    instance_data = CAST(:inst AS jsonb),
+                    version = version + 1
+                WHERE slot_id = :slotId
+                """;
+        jdbc.update(updatePayloadSql, new MapSqlParameterSource()
+                .addValue("slotId", from.slotId())
+                .addValue("itemCode", to.itemCode())
+                .addValue("qty", to.quantity())
+                .addValue("quality", to.quality())
+                .addValue("inst", to.instanceJson() != null ? to.instanceJson() : "{}"));
+        jdbc.update(updatePayloadSql, new MapSqlParameterSource()
+                .addValue("slotId", to.slotId())
+                .addValue("itemCode", from.itemCode())
+                .addValue("qty", from.quantity())
+                .addValue("quality", from.quality())
+                .addValue("inst", from.instanceJson() != null ? from.instanceJson() : "{}"));
+    }
+
+    private record SlotRow(
+            UUID slotId,
+            String itemCode,
+            int quantity,
+            int lockedQuantity,
+            short quality,
+            String instanceJson,
+            int maxStack
+    ) {}
 }

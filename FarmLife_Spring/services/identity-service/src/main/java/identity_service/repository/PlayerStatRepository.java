@@ -1,6 +1,6 @@
-package repository;
+package identity_service.repository;
 
-import entity.PlayerStat;
+import identity_service.entity.PlayerStat;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

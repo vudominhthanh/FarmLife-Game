@@ -1,7 +1,7 @@
-package service;
+package identity_service.service;
 
-import dto.PlayerProfileResponse;
-import dto.UpdateProfileRequest;
+import identity_service.dto.PlayerProfileResponse;
+import identity_service.dto.UpdateProfileRequest;
 
 import java.util.UUID;
 

@@ -1,6 +1,6 @@
-package service;
+package identity_service.service;
 
-import dto.PlayerStatResponse;
+import identity_service.dto.PlayerStatResponse;
 
 import java.util.UUID;
 

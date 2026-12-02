@@ -1,12 +1,12 @@
-package service;
+package identity_service.service;
 
-import dto.PlayerProfileResponse;
-import dto.UpdateProfileRequest;
-import entity.PlayerProfile;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.IdentityMapper;
-import repository.PlayerProfileRepository;
+import identity_service.dto.PlayerProfileResponse;
+import identity_service.dto.UpdateProfileRequest;
+import identity_service.entity.PlayerProfile;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import identity_service.mapper.IdentityMapper;
+import identity_service.repository.PlayerProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

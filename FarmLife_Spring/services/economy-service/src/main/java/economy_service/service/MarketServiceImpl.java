@@ -1,15 +1,16 @@
-package service;
+package economy_service.service;
 
-import contracts.KafkaTopics;
-import contracts.TradeCompletedEvent;
-import dto.*;
-import entity.*;
-import entity.enums.*;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.EconomyMapper;
-import outbox.EconomyOutboxService;
-import repository.*;
+import commonlib.contracts.ItemQuantity;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.TradeCompletedEvent;
+import economy_service.dto.*;
+import economy_service.entity.*;
+import economy_service.entity.enums.*;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import economy_service.mapper.EconomyMapper;
+import economy_service.outbox.EconomyOutboxService;
+import economy_service.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -32,6 +33,8 @@ public class MarketServiceImpl implements MarketService {
     private final MarketTickerRepository tickerRepository;
     private final PriceCandleRepository candleRepository;
     private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final ItemCatalogRepository itemCatalogRepository;
     private final EscrowRecordRepository escrowRepository;
     private final EconomyInventoryService inventoryService;
     private final EconomyOutboxService outboxService;
@@ -55,7 +58,7 @@ public class MarketServiceImpl implements MarketService {
         UUID reservationId = UUID.randomUUID();
         ReserveOutcome outcome = inventoryService.reserveItems(
                 sellerId,
-                List.of(new contracts.ItemQuantity(request.itemCode(), request.quantity())),
+                List.of(new ItemQuantity(request.itemCode(), request.quantity())),
                 reservationId,
                 ReservationReason.TRADE_OFFER
         );
@@ -221,5 +224,356 @@ public class MarketServiceImpl implements MarketService {
                 .stream()
                 .map(mapper::toCandleResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<NpcShopOfferResponse> getNpcOffers() {
+        Map<String, MarketTicker> tickerMap = new HashMap<>();
+        tickerRepository.findAll().forEach(t -> tickerMap.put(t.getItemCode(), t));
+
+        return itemCatalogRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable()))
+                .sorted(Comparator.comparing(ItemCatalog::getCategory).thenComparing(ItemCatalog::getItemCode))
+                .map(item -> {
+                    MarketTicker ticker = tickerMap.get(item.getItemCode());
+                    long current = ticker != null ? ticker.getCurrentPrice() : Math.max(1L, item.getBaseValue());
+                    long base = ticker != null ? ticker.getBasePrice() : Math.max(1L, item.getBaseValue());
+                    boolean isSeed = item.getCategory() == ItemCategory.SEED;
+                    long buyPrice = isSeed ? current : Math.max(2L, Math.round(current * 1.25));
+                    long sellPrice = isSeed ? Math.max(1L, current / 2) : current;
+                    String trend = ticker != null && ticker.getAiState() != null
+                            ? String.valueOf(ticker.getAiState().getOrDefault("trend", "STABLE"))
+                            : "STABLE";
+                    return new NpcShopOfferResponse(
+                            item.getItemCode(),
+                            item.getName(),
+                            item.getCategory().name(),
+                            buyPrice,
+                            sellPrice,
+                            base,
+                            trend,
+                            item.getIconAssetKey()
+                    );
+                })
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public NpcTradeResponse npcBuy(UUID playerId, NpcTradeRequest request) {
+        String code = request.itemCode().trim();
+        ItemCatalog item = itemCatalogRepository.findById(code)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
+        if (!Boolean.TRUE.equals(item.getIsActive()) || !Boolean.TRUE.equals(item.getIsTradable())) {
+            throw new BusinessException(CommonErrorCode.ITEM_NOT_TRADABLE, "Item is not tradable: " + code);
+        }
+
+        MarketTicker ticker = tickerRepository.findById(code).orElse(null);
+        long tickerPrice = ticker != null ? ticker.getCurrentPrice() : Math.max(1L, item.getBaseValue());
+        long unitPrice = item.getCategory() == ItemCategory.SEED ? tickerPrice : Math.max(2L, Math.round(tickerPrice * 1.25));
+        long totalPrice = unitPrice * request.quantity();
+
+        Wallet wallet = walletRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
+        if (wallet.getCoins() < totalPrice) {
+            throw new BusinessException(CommonErrorCode.INSUFFICIENT_FUNDS,
+                    "Không đủ Coins. Cần " + totalPrice + ", hiện có " + wallet.getCoins());
+        }
+
+        long balanceAfter = wallet.getCoins() - totalPrice;
+        wallet.setCoins(balanceAfter);
+        walletRepository.save(wallet);
+
+        UUID tradeRefId = UUID.randomUUID();
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .walletId(wallet.getWalletId())
+                .currency(CurrencyType.COIN)
+                .amount(-totalPrice)
+                .type(WalletTransactionType.SPEND)
+                .balanceAfter(balanceAfter)
+                .refType("NPC_BUY")
+                .refId(tradeRefId)
+                .build());
+
+        inventoryService.addItem(playerId, code, request.quantity(), 100, MailboxSourceType.SYSTEM_GIFT, tradeRefId);
+
+        if (ticker != null) {
+            ticker.setDemandVolume24h(ticker.getDemandVolume24h() + request.quantity());
+            tickerRepository.save(ticker);
+        }
+
+        Instant now = Instant.now();
+        outboxService.enqueue(KafkaTopics.TRADE_COMPLETED, "TRADE", tradeRefId.toString(),
+                new TradeCompletedEvent(UUID.randomUUID(), tradeRefId, tradeRefId, null, playerId,
+                        code, request.quantity(), unitPrice, totalPrice, 0L, now));
+
+        log.info("Player {} bought {} x {} from NPC Merchant for {} coins", playerId, request.quantity(), code, totalPrice);
+        return new NpcTradeResponse("BUY", code, request.quantity(), unitPrice, totalPrice, balanceAfter);
+    }
+
+    @Override
+    @Transactional
+    public NpcTradeResponse npcSell(UUID playerId, NpcTradeRequest request) {
+        String code = request.itemCode().trim();
+        ItemCatalog item = itemCatalogRepository.findById(code)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
+        if (!Boolean.TRUE.equals(item.getIsActive()) || !Boolean.TRUE.equals(item.getIsTradable())) {
+            throw new BusinessException(CommonErrorCode.ITEM_NOT_TRADABLE, "Item is not tradable: " + code);
+        }
+
+        MarketTicker ticker = tickerRepository.findById(code).orElse(null);
+        long tickerPrice = ticker != null ? ticker.getCurrentPrice() : Math.max(1L, item.getBaseValue());
+        long unitPrice = item.getCategory() == ItemCategory.SEED ? Math.max(1L, tickerPrice / 2) : tickerPrice;
+        long totalPrice = unitPrice * request.quantity();
+
+        UUID tradeRefId = UUID.randomUUID();
+        ReserveOutcome outcome = inventoryService.reserveItems(
+                playerId,
+                List.of(new ItemQuantity(code, request.quantity())),
+                tradeRefId,
+                ReservationReason.TRADE_OFFER
+        );
+        if (!outcome.success()) {
+            throw new BusinessException(CommonErrorCode.INSUFFICIENT_ITEMS,
+                    "Không đủ vật phẩm để bán: " + code);
+        }
+
+        Wallet wallet = walletRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
+        long balanceAfter = wallet.getCoins() + totalPrice;
+        wallet.setCoins(balanceAfter);
+        walletRepository.save(wallet);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .walletId(wallet.getWalletId())
+                .currency(CurrencyType.COIN)
+                .amount(totalPrice)
+                .type(WalletTransactionType.EARN)
+                .balanceAfter(balanceAfter)
+                .refType("NPC_SELL")
+                .refId(tradeRefId)
+                .build());
+
+        if (ticker != null) {
+            ticker.setSupplyVolume24h(ticker.getSupplyVolume24h() + request.quantity());
+            tickerRepository.save(ticker);
+        }
+
+        Instant now = Instant.now();
+        outboxService.enqueue(KafkaTopics.TRADE_COMPLETED, "TRADE", tradeRefId.toString(),
+                new TradeCompletedEvent(UUID.randomUUID(), tradeRefId, tradeRefId, playerId, null,
+                        code, request.quantity(), unitPrice, totalPrice, 0L, now));
+
+        log.info("Player {} sold {} x {} to NPC Merchant for {} coins", playerId, request.quantity(), code, totalPrice);
+        return new NpcTradeResponse("SELL", code, request.quantity(), unitPrice, totalPrice, balanceAfter);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public NpcVisitorResponse getCurrentNpcVisitor(UUID playerId) {
+        long nowSec = Instant.now().getEpochSecond();
+        long bucket = nowSec / 1800L;
+        long nextBucketSec = (bucket + 1L) * 1800L;
+        long remainingSec = Math.max(1L, nextBucketSec - nowSec);
+        Instant expiresAt = Instant.ofEpochSecond(nextBucketSec);
+
+        // Alternate with randomized jitter per 30-minute bucket so Merchant & Villager NEVER appear simultaneously
+        long seed = (playerId != null ? playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits() : 0L) ^ (bucket * 2654435761L);
+        boolean isMerchant = ((Math.abs(seed) + bucket) % 2L) == 0L;
+
+        if (isMerchant) {
+            return new NpcVisitorResponse(
+                    "MERCHANT",
+                    "npc_merchant_lily",
+                    "Thương Nhân Lily",
+                    "Xin chào nông dân! Hôm nay tôi ghé thăm mang theo hạt giống và thu mua nông sản giá tốt đây!",
+                    bucket,
+                    remainingSec,
+                    expiresAt
+            );
+        }
+
+        return new NpcVisitorResponse(
+                "VILLAGER",
+                "npc_mayor_elder",
+                "Trưởng Làng Elder",
+                "Chào cháu! Làng đang có đơn đặt mua nông sản tươi hôm nay, cháu xem hóa đơn nhé!",
+                bucket,
+                remainingSec,
+                expiresAt
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VillagerOrderResponse> getVillagerOrders(UUID playerId) {
+        List<ItemCatalog> candidates = itemCatalogRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable())
+                        && (c.getCategory() == ItemCategory.CROP || c.getCategory() == ItemCategory.FOOD || c.getCategory() == ItemCategory.MATERIAL))
+                .sorted(Comparator.comparing(ItemCatalog::getItemCode))
+                .toList();
+
+        if (candidates.isEmpty()) return List.of();
+
+        Map<String, MarketTicker> tickerMap = new HashMap<>();
+        tickerRepository.findAll().forEach(t -> tickerMap.put(t.getItemCode(), t));
+
+        long bucket = Instant.now().getEpochSecond() / 1800L;
+        Instant expiresAt = Instant.ofEpochSecond((bucket + 1L) * 1800L);
+        long seed = (playerId != null ? playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits() : 0L) ^ (bucket * 0x9E3779B97F4A7C15L);
+        Random rng = new Random(seed);
+
+        List<ItemCatalog> pool = new ArrayList<>(candidates);
+        Collections.shuffle(pool, rng);
+
+        // Random 1 to 5 distinct invoice lines per Villager visit
+        int maxAllowed = Math.min(5, pool.size());
+        int count = 1 + rng.nextInt(maxAllowed);
+
+        String villagerCode = "npc_mayor_elder";
+        String villagerName = "Trưởng Làng Elder";
+
+        List<VillagerOrderResponse> orders = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            ItemCatalog item = pool.get(i);
+            MarketTicker ticker = tickerMap.get(item.getItemCode());
+            long base = ticker != null ? ticker.getCurrentPrice() : Math.max(10L, item.getBaseValue());
+            long unitPrice = Math.max(5L, Math.round(base * 1.25));
+            int qty = 1 + rng.nextInt(5);
+            UUID orderId = UUID.nameUUIDFromBytes((playerId + ":" + bucket + ":" + item.getItemCode()).getBytes());
+
+            orders.add(new VillagerOrderResponse(
+                    orderId,
+                    villagerName,
+                    villagerCode,
+                    item.getItemCode(),
+                    item.getName(),
+                    qty,
+                    unitPrice,
+                    unitPrice * qty,
+                    "Đơn đặt mua " + qty + "x " + item.getName(),
+                    expiresAt
+            ));
+        }
+        return orders;
+    }
+
+    @Override
+    @Transactional
+    public NpcTradeResponse fulfillVillagerOrder(UUID playerId, UUID orderId, FulfillVillagerOrderRequest request) {
+        String code = request.itemCode().trim();
+        ItemCatalog item = itemCatalogRepository.findById(code)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
+        if (!Boolean.TRUE.equals(item.getIsActive()) || !Boolean.TRUE.equals(item.getIsTradable())) {
+            throw new BusinessException(CommonErrorCode.ITEM_NOT_TRADABLE, "Item is not tradable: " + code);
+        }
+
+        MarketTicker ticker = tickerRepository.findById(code).orElse(null);
+        long base = ticker != null ? ticker.getCurrentPrice() : Math.max(10L, item.getBaseValue());
+        long unitPrice = Math.max(5L, Math.round(base * 1.25));
+        long totalPrice = unitPrice * request.quantity();
+
+        UUID txRef = orderId != null ? orderId : UUID.randomUUID();
+        ReserveOutcome outcome = inventoryService.reserveItems(
+                playerId,
+                List.of(new ItemQuantity(code, request.quantity())),
+                txRef,
+                ReservationReason.TRADE_OFFER
+        );
+        if (!outcome.success()) {
+            throw new BusinessException(CommonErrorCode.INSUFFICIENT_ITEMS,
+                    "Bạn không đủ " + item.getName() + " để giao cho dân làng");
+        }
+
+        Wallet wallet = walletRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
+        long balanceAfter = wallet.getCoins() + totalPrice;
+        wallet.setCoins(balanceAfter);
+        walletRepository.save(wallet);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .walletId(wallet.getWalletId())
+                .currency(CurrencyType.COIN)
+                .amount(totalPrice)
+                .type(WalletTransactionType.EARN)
+                .balanceAfter(balanceAfter)
+                .refType("VILLAGER_ORDER")
+                .refId(txRef)
+                .build());
+
+        if (ticker != null) {
+            ticker.setDemandVolume24h(ticker.getDemandVolume24h() + request.quantity());
+            tickerRepository.save(ticker);
+        }
+
+        Instant now = Instant.now();
+        outboxService.enqueue(KafkaTopics.TRADE_COMPLETED, "TRADE", txRef.toString(),
+                new TradeCompletedEvent(UUID.randomUUID(), txRef, txRef, playerId, null,
+                        code, request.quantity(), unitPrice, totalPrice, 0L, now));
+
+        log.info("Player {} fulfilled villager order {} ({} x {}) for {} coins", playerId, txRef, request.quantity(), code, totalPrice);
+        return new NpcTradeResponse("VILLAGER_ORDER", code, request.quantity(), unitPrice, totalPrice, balanceAfter);
+    }
+
+    @Override
+    @Transactional
+    public NpcTradeResponse fulfillVillagerOrderBundle(UUID playerId, FulfillVillagerBundleRequest request) {
+        Map<String, Integer> aggregatedQty = new LinkedHashMap<>();
+        long totalPrice = 0L;
+        int totalItems = 0;
+
+        for (FulfillVillagerOrderRequest line : request.items()) {
+            String code = line.itemCode().trim();
+            ItemCatalog item = itemCatalogRepository.findById(code)
+                    .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
+            if (!Boolean.TRUE.equals(item.getIsActive()) || !Boolean.TRUE.equals(item.getIsTradable())) {
+                throw new BusinessException(CommonErrorCode.ITEM_NOT_TRADABLE, "Item is not tradable: " + code);
+            }
+            MarketTicker ticker = tickerRepository.findById(code).orElse(null);
+            long base = ticker != null ? ticker.getCurrentPrice() : Math.max(10L, item.getBaseValue());
+            long unitPrice = Math.max(5L, Math.round(base * 1.25));
+            totalPrice += unitPrice * line.quantity();
+            totalItems += line.quantity();
+            aggregatedQty.merge(code, line.quantity(), Integer::sum);
+        }
+
+        UUID txRef = request.bundleId() != null ? request.bundleId() : UUID.randomUUID();
+        List<ItemQuantity> toReserve = aggregatedQty.entrySet().stream()
+                .map(e -> new ItemQuantity(e.getKey(), e.getValue()))
+                .toList();
+
+        ReserveOutcome outcome = inventoryService.reserveItems(playerId, toReserve, txRef, ReservationReason.TRADE_OFFER);
+        if (!outcome.success()) {
+            throw new BusinessException(CommonErrorCode.INSUFFICIENT_ITEMS,
+                    "Bạn chưa có đủ toàn bộ nông sản theo hóa đơn để giao!");
+        }
+
+        Wallet wallet = walletRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
+        long balanceAfter = wallet.getCoins() + totalPrice;
+        wallet.setCoins(balanceAfter);
+        walletRepository.save(wallet);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .walletId(wallet.getWalletId())
+                .currency(CurrencyType.COIN)
+                .amount(totalPrice)
+                .type(WalletTransactionType.EARN)
+                .balanceAfter(balanceAfter)
+                .refType("VILLAGER_BUNDLE")
+                .refId(txRef)
+                .build());
+
+        Instant now = Instant.now();
+        String firstCode = request.items().get(0).itemCode().trim();
+        outboxService.enqueue(KafkaTopics.TRADE_COMPLETED, "TRADE", txRef.toString(),
+                new TradeCompletedEvent(UUID.randomUUID(), txRef, txRef, playerId, null,
+                        firstCode, totalItems, totalPrice / Math.max(1, totalItems), totalPrice, 0L, now));
+
+        log.info("Player {} fulfilled villager bundle {} ({} lines, {} qty) for {} coins",
+                playerId, txRef, request.items().size(), totalItems, totalPrice);
+        return new NpcTradeResponse("VILLAGER_BUNDLE", firstCode, totalItems,
+                totalPrice / Math.max(1, totalItems), totalPrice, balanceAfter);
     }
 }

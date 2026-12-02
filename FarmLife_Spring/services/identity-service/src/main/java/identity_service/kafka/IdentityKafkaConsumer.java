@@ -1,12 +1,12 @@
-package kafka;
+package identity_service.kafka;
 
-import contracts.*;
-import entity.ProcessedEvent;
-import entity.ProcessedEventId;
-import repository.ProcessedEventRepository;
-import service.CustomizationService;
-import service.PlayerProfileService;
-import service.PlayerStatService;
+import commonlib.contracts.*;
+import identity_service.entity.ProcessedEvent;
+import identity_service.entity.ProcessedEventId;
+import identity_service.repository.ProcessedEventRepository;
+import identity_service.service.CustomizationService;
+import identity_service.service.PlayerProfileService;
+import identity_service.service.PlayerStatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -63,7 +63,9 @@ public class IdentityKafkaConsumer {
                 return;
             }
 
-            playerStatService.recordTrade(event.sellerId(), 1, event.totalPrice());
+            if (event.sellerId() != null) {
+                playerStatService.recordTrade(event.sellerId(), 1, event.totalPrice());
+            }
 
             markProcessed(event.eventId());
             log.info("Processed TradeCompletedEvent {} for seller {}", event.eventId(), event.sellerId());
@@ -94,6 +96,34 @@ public class IdentityKafkaConsumer {
             markProcessed(event.eventId());
         } catch (Exception e) {
             log.error("Failed to handle AssetReadyEvent message: {}", message, e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    @KafkaListener(topics = "farmlife.social.quest-completed.v1", groupId = CONSUMER_GROUP)
+    @Transactional
+    public void handleQuestCompleted(String message) {
+        try {
+            var root = objectMapper.readTree(message);
+            UUID eventId = root.hasNonNull("eventId")
+                    ? UUID.fromString(root.get("eventId").asString())
+                    : UUID.randomUUID();
+            if (isAlreadyProcessed(eventId)) return;
+
+            var payload = root.has("payload") ? root.get("payload") : root;
+            if (payload.hasNonNull("playerId") && payload.has("reward")) {
+                UUID playerId = UUID.fromString(payload.get("playerId").asString());
+                var reward = payload.get("reward");
+                long xp = reward.has("xp") ? reward.get("xp").asLong(0L) : 0L;
+                if (xp > 0) {
+                    playerProfileService.addXp(playerId, xp);
+                    log.info("Awarded {} quest XP to player {}", xp, playerId);
+                }
+            }
+
+            markProcessed(eventId);
+        } catch (Exception e) {
+            log.error("Failed to handle quest-completed.v1 message: {}", message, e);
             throw new RuntimeException(e);
         }
     }

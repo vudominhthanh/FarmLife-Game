@@ -1,4 +1,4 @@
-package entity;
+package economy_service.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;

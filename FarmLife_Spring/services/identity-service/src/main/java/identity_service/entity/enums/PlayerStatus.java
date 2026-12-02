@@ -1,4 +1,4 @@
-package entity.enums;
+package identity_service.entity.enums;
 
 public enum PlayerStatus {
     ACTIVE,

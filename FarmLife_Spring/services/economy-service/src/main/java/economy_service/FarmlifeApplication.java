@@ -2,23 +2,21 @@ package economy_service;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {
         "economy_service",
-        "entity",
-        "repository",
-        "service",
-        "dto",
-        "mapper",
-        "kafka",
-        "outbox",
-        "scheduler",
-        "config",
-        "controller",
-        "commonlib",
-        "exception",
-        "idempotency"
+        "commonlib"
+})
+@EnableJpaRepositories(basePackages = {
+        "economy_service.repository",
+        "commonlib.idempotency"
+})
+@EntityScan(basePackages = {
+        "economy_service.entity",
+        "commonlib.idempotency"
 })
 @EnableScheduling
 public class FarmlifeApplication {
@@ -28,4 +26,3 @@ public class FarmlifeApplication {
 	}
 
 }
-

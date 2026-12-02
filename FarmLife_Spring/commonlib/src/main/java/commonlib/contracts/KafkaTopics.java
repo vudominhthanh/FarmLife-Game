@@ -1,4 +1,4 @@
-package contracts;
+package commonlib.contracts;
 
 public final class KafkaTopics {
 

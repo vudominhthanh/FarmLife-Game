@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.InventoryItem;
+import economy_service.entity.InventoryItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

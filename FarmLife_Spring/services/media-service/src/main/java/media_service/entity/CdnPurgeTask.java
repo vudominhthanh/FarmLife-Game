@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -37,7 +39,8 @@ public class CdnPurgeTask {
     @NotNull
     private PurgeStatus status = PurgeStatus.PENDING;
 
-    @Column(name = "attempts", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    @Column(name = "attempts", nullable = false)
     @NotNull @PositiveOrZero
     private Integer attempts = 0;
 

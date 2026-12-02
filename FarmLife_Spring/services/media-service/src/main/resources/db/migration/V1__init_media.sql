@@ -10,20 +10,23 @@ CREATE TABLE media.assets (
     asset_key      VARCHAR(300) UNIQUE NOT NULL,
     bucket         VARCHAR(60)  NOT NULL
                    CHECK (bucket IN
-                   ('farmlife-catalog','farmlife-user','farmlife-temp')),
+                   ('farmlife-catalog','farmlife-user','farmlife-temp',
+                    'FARMLIFE_CATALOG','FARMLIFE_USER','FARMLIFE_TEMP')),
     sha256         CHAR(64)     NOT NULL,
     content_type   VARCHAR(80)  NOT NULL,
     size_bytes     BIGINT       NOT NULL CHECK (size_bytes > 0),
     width          INT,
     height         INT,
     asset_type     VARCHAR(20)  NOT NULL
-                   CHECK (asset_type IN ('catalog','user','capture')),
+                   CHECK (asset_type IN ('catalog','user','capture',
+                                         'CATALOG','USER','CAPTURE')),
     visibility     VARCHAR(20)  NOT NULL DEFAULT 'public'
-                   CHECK (visibility IN ('public','private')),
+                   CHECK (visibility IN ('public','private','PUBLIC','PRIVATE')),
     owner_service  VARCHAR(30),
     owner_ref      VARCHAR(200),
     status         VARCHAR(20)  NOT NULL DEFAULT 'pending'
-                   CHECK (status IN ('pending','active','deprecated','deleted')),
+                   CHECK (status IN ('pending','active','deprecated','deleted',
+                                     'PENDING','ACTIVE','DEPRECATED','DELETED')),
     uploaded_at    TIMESTAMPTZ,
     deprecated_at  TIMESTAMPTZ,
     deleted_at     TIMESTAMPTZ,
@@ -33,20 +36,21 @@ CREATE TABLE media.assets (
 -- Dedupe scope: cùng owner + cùng sha256 = 1 row
 CREATE UNIQUE INDEX uq_assets_dedupe
     ON media.assets(owner_service, owner_ref, sha256)
-    WHERE status = 'active';
+    WHERE status IN ('active','ACTIVE');
 CREATE INDEX idx_assets_owner     ON media.assets(owner_service, owner_ref)
-    WHERE status = 'active';
+    WHERE status IN ('active','ACTIVE');
 CREATE INDEX idx_assets_deprecate ON media.assets(deprecated_at)
-    WHERE status = 'deprecated';
+    WHERE status IN ('deprecated','DEPRECATED');
 CREATE INDEX idx_assets_capture   ON media.assets(created_at)
-    WHERE asset_type = 'capture';
+    WHERE asset_type IN ('capture','CAPTURE');
 
 CREATE TABLE media.asset_variants (
     variant_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     asset_id      UUID NOT NULL REFERENCES media.assets(asset_id) ON DELETE CASCADE,
     variant_name  VARCHAR(30) NOT NULL,
     format        VARCHAR(10) NOT NULL
-                  CHECK (format IN ('png','webp','avif','jpg')),
+                  CHECK (format IN ('png','webp','avif','jpg',
+                                    'PNG','WEBP','AVIF','JPG')),
     asset_key     VARCHAR(300) UNIQUE NOT NULL,
     bucket        VARCHAR(60)  NOT NULL,
     width         INT,
@@ -63,13 +67,15 @@ CREATE TABLE media.upload_intents (
     player_id        UUID NOT NULL,
     purpose          VARCHAR(30) NOT NULL
                      CHECK (purpose IN
-                     ('avatar','guild_banner','farm_snapshot','support_screenshot')),
+                     ('avatar','guild_banner','farm_snapshot','support_screenshot',
+                      'AVATAR','GUILD_BANNER','FARM_SNAPSHOT','SUPPORT_SCREENSHOT')),
     expected_type    VARCHAR(80) NOT NULL,
     max_size_bytes   BIGINT NOT NULL CHECK (max_size_bytes > 0),
     temp_object_key  VARCHAR(300) NOT NULL,
     status           VARCHAR(20) NOT NULL DEFAULT 'pending'
                      CHECK (status IN
-                     ('pending','uploaded','validating','validated','rejected','expired')),
+                     ('pending','uploaded','validating','validated','rejected','expired',
+                      'PENDING','UPLOADED','VALIDATING','VALIDATED','REJECTED','EXPIRED')),
     asset_id         UUID REFERENCES media.assets(asset_id),
     rejection_reason VARCHAR(120),
     expires_at       TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '15 minutes',
@@ -79,21 +85,23 @@ CREATE TABLE media.upload_intents (
 );
 CREATE INDEX idx_intents_player  ON media.upload_intents(player_id, status);
 CREATE INDEX idx_intents_pending ON media.upload_intents(expires_at)
-    WHERE status IN ('pending','uploaded');
+    WHERE status IN ('pending','uploaded','PENDING','UPLOADED');
 
 CREATE TABLE media.cdn_purge_queue (
     purge_id     BIGSERIAL PRIMARY KEY,
     asset_key    VARCHAR(300) NOT NULL,
     reason       VARCHAR(30) NOT NULL
-                 CHECK (reason IN ('deprecated','deleted','variant_changed')),
+                 CHECK (reason IN ('deprecated','deleted','variant_changed',
+                                   'DEPRECATED','DELETED','VARIANT_CHANGED')),
     status       VARCHAR(20) NOT NULL DEFAULT 'pending'
-                 CHECK (status IN ('pending','done','failed')),
+                 CHECK (status IN ('pending','done','failed',
+                                   'PENDING','DONE','FAILED')),
     attempts     SMALLINT NOT NULL DEFAULT 0,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     processed_at TIMESTAMPTZ
 );
 CREATE INDEX idx_purge_pending ON media.cdn_purge_queue(created_at)
-    WHERE status = 'pending';
+    WHERE status IN ('pending','PENDING');
 
 CREATE TABLE media.idempotency_keys (
     key             UUID PRIMARY KEY,
@@ -114,13 +122,13 @@ CREATE TABLE media.outbox_events (
     event_type      VARCHAR(80) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER')),
+                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER','pending','published','failed','dead_letter')),
     retry_count     SMALLINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at    TIMESTAMPTZ
 );
 CREATE INDEX idx_outbox_pending ON media.outbox_events(created_at)
-    WHERE status = 'PENDING';
+    WHERE status IN ('PENDING','pending');
 
 CREATE TABLE media.processed_events (
     event_id        UUID NOT NULL,

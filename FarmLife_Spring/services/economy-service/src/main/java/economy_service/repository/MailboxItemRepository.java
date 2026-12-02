@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.MailboxItem;
+import economy_service.entity.MailboxItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

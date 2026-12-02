@@ -1,29 +1,32 @@
-package service;
+package economy_service.service;
 
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import contracts.KafkaTopics;
-import contracts.CropHarvestedEvent;
-import contracts.InventorySlotDelta;
-import contracts.InventoryUpdatedEvent;
-import contracts.ItemQuantity;
-import contracts.ItemReserveRequestedEvent;
-import contracts.PlayerCreatedEvent;
-import contracts.ReservationResolvedEvent;
-import dto.InventoryResponse;
-import dto.ReserveOutcome;
-import dto.WalletResponse;
-import entity.Inventory;
-import entity.InventoryItem;
-import entity.ItemCatalog;
-import entity.Wallet;
-import entity.enums.MailboxSourceType;
-import outbox.EconomyOutboxService;
-import repository.InventoryItemRepository;
-import repository.InventoryNativeRepository;
-import repository.InventoryRepository;
-import repository.ItemCatalogRepository;
-import repository.WalletRepository;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.CropHarvestedEvent;
+import commonlib.contracts.InventorySlotDelta;
+import commonlib.contracts.InventoryUpdatedEvent;
+import commonlib.contracts.ItemQuantity;
+import commonlib.contracts.ItemReserveRequestedEvent;
+import commonlib.contracts.PlayerCreatedEvent;
+import commonlib.contracts.ReservationResolvedEvent;
+import economy_service.dto.InventoryResponse;
+import economy_service.dto.ItemCatalogResponse;
+import economy_service.dto.MoveSlotRequest;
+import economy_service.dto.ReserveOutcome;
+import economy_service.dto.WalletResponse;
+import economy_service.entity.Inventory;
+import economy_service.entity.InventoryItem;
+import economy_service.entity.ItemCatalog;
+import economy_service.entity.Wallet;
+import economy_service.entity.enums.MailboxSourceType;
+import economy_service.entity.enums.ReservationReason;
+import economy_service.outbox.EconomyOutboxService;
+import economy_service.repository.InventoryItemRepository;
+import economy_service.repository.InventoryNativeRepository;
+import economy_service.repository.InventoryRepository;
+import economy_service.repository.ItemCatalogRepository;
+import economy_service.repository.WalletRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -84,13 +87,76 @@ public class EconomyInventoryService {
 
         nativeRepository.addItemPatternA(
                 playerId, inventory.getInventoryId(), inventory.getCapacity(),
+                "tool_hoe", 1, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
+        );
+        nativeRepository.addItemPatternA(
+                playerId, inventory.getInventoryId(), inventory.getCapacity(),
+                "tool_watering_can", 1, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
+        );
+        nativeRepository.addItemPatternA(
+                playerId, inventory.getInventoryId(), inventory.getCapacity(),
+                "tool_sickle", 1, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
+        );
+        nativeRepository.addItemPatternA(
+                playerId, inventory.getInventoryId(), inventory.getCapacity(),
                 "seed_wheat", 10, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
         );
         nativeRepository.addItemPatternA(
                 playerId, inventory.getInventoryId(), inventory.getCapacity(),
                 "seed_pumpkin", 5, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
         );
+        nativeRepository.addItemPatternA(
+                playerId, inventory.getInventoryId(), inventory.getCapacity(),
+                "seed_carrot", 5, (short) 100, "STARTER_PACK", playerId, MailboxSourceType.SYSTEM_GIFT
+        );
         log.info("Provisioned inventory & wallet for player {}", playerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItemCatalogResponse> getCatalog() {
+        return itemCatalogRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
+                .map(c -> new ItemCatalogResponse(
+                        c.getItemCode(),
+                        c.getName(),
+                        c.getCategory() != null ? c.getCategory().name() : "MATERIAL",
+                        Boolean.TRUE.equals(c.getStackable()),
+                        c.getMaxStack() != null ? c.getMaxStack() : 999,
+                        c.getBaseValue() != null ? c.getBaseValue() : 0L,
+                        c.getRarity() != null ? c.getRarity().name() : "COMMON",
+                        c.getIconAssetKey(),
+                        Boolean.TRUE.equals(c.getIsTradable())
+                ))
+                .toList();
+    }
+
+    @Transactional
+    public InventoryResponse moveSlot(UUID playerId, MoveSlotRequest request) {
+        Inventory inv = inventoryRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Inventory not found"));
+        try {
+            nativeRepository.moveOrSwapSlot(inv.getInventoryId(), inv.getCapacity(),
+                    request.fromSlotIndex(), request.toSlotIndex(), request.quantity());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new BusinessException(CommonErrorCode.CONFLICT, e.getMessage());
+        }
+
+        outboxService.enqueue(
+                KafkaTopics.INVENTORY_UPDATED,
+                "INVENTORY",
+                playerId.toString(),
+                new InventoryUpdatedEvent(
+                        playerId,
+                        inv.getInventoryId(),
+                        "SLOT_MOVE",
+                        playerId,
+                        List.of(),
+                        false
+                )
+        );
+        return getMyInventory(playerId);
     }
 
     @Transactional(readOnly = true)
@@ -167,7 +233,7 @@ public class EconomyInventoryService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public ReserveOutcome reserveItems(UUID playerId, List<ItemQuantity> items, UUID reservationId, entity.enums.ReservationReason reason) {
+    public ReserveOutcome reserveItems(UUID playerId, List<ItemQuantity> items, UUID reservationId, ReservationReason reason) {
         ItemReserveRequestedEvent event = new ItemReserveRequestedEvent(
                 UUID.randomUUID(),
                 reservationId,

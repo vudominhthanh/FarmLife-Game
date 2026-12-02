@@ -1,4 +1,4 @@
-package entity.enums;
+package economy_service.entity.enums;
 
 public enum ReservationReason {
     PLANTING, FEEDING,

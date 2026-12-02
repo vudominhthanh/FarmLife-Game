@@ -10,13 +10,15 @@ CREATE TABLE economy.items_catalog (
     item_code       VARCHAR(50) PRIMARY KEY,
     name            VARCHAR(100) NOT NULL,
     category        VARCHAR(30) NOT NULL CHECK (category IN
-                    ('seed','crop','tool','food','decor','material','animal','pet')),
+                    ('seed','crop','tool','food','decor','material','animal','pet',
+                     'SEED','CROP','TOOL','FOOD','DECOR','MATERIAL','ANIMAL','PET')),
     stackable       BOOLEAN NOT NULL DEFAULT TRUE,
     max_stack       INT NOT NULL DEFAULT 999 CHECK (max_stack > 0),
     base_value      BIGINT NOT NULL DEFAULT 0,
     rarity          VARCHAR(20) NOT NULL DEFAULT 'common'
                     CHECK (rarity IN
-                    ('common','uncommon','rare','epic','legendary')),
+                    ('common','uncommon','rare','epic','legendary',
+                     'COMMON','UNCOMMON','RARE','EPIC','LEGENDARY')),
     metadata        JSONB NOT NULL DEFAULT '{}',
     icon_asset_key  VARCHAR(300),
     is_tradable     BOOLEAN NOT NULL DEFAULT TRUE,
@@ -73,10 +75,12 @@ CREATE TABLE economy.item_reservations (
     player_id      UUID NOT NULL,
     reason         VARCHAR(30) NOT NULL
                    CHECK (reason IN
-                   ('planting','feeding','crafting','trade_offer','quest_cost')),
+                   ('planting','feeding','crafting','trade_offer','quest_cost',
+                    'PLANTING','FEEDING','CRAFTING','TRADE_OFFER','QUEST_COST')),
     ref_id         UUID NOT NULL,
     status         VARCHAR(20) NOT NULL DEFAULT 'pending'
-                   CHECK (status IN ('pending','committed','released','expired')),
+                   CHECK (status IN ('pending','committed','released','expired',
+                                     'PENDING','COMMITTED','RELEASED','EXPIRED')),
     expires_at     TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '5 minutes',
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     resolved_at    TIMESTAMPTZ
@@ -84,7 +88,7 @@ CREATE TABLE economy.item_reservations (
 CREATE INDEX idx_resv_player  ON economy.item_reservations(player_id, status);
 CREATE INDEX idx_resv_ref     ON economy.item_reservations(ref_id, status);
 CREATE INDEX idx_resv_expires ON economy.item_reservations(expires_at)
-    WHERE status = 'pending';
+    WHERE status IN ('pending','PENDING');
 
 CREATE TABLE economy.item_reservation_lines (
     reservation_id UUID NOT NULL
@@ -103,7 +107,8 @@ CREATE TABLE economy.escrow_records (
     quantity     INT NOT NULL CHECK (quantity > 0),
     slots        JSONB NOT NULL,
     reason       VARCHAR(30) NOT NULL
-                 CHECK (reason IN ('market_listing','trade_offer','gift_pending')),
+                 CHECK (reason IN ('market_listing','trade_offer','gift_pending',
+                                   'MARKET_LISTING','TRADE_OFFER','GIFT_PENDING')),
     ref_id       UUID NOT NULL,
     released_at  TIMESTAMPTZ,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -126,10 +131,11 @@ CREATE TABLE economy.wallets (
 CREATE TABLE economy.transactions (
     tx_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     wallet_id     UUID NOT NULL REFERENCES economy.wallets(wallet_id),
-    currency      VARCHAR(10) NOT NULL CHECK (currency IN ('coin','gem')),
+    currency      VARCHAR(10) NOT NULL CHECK (currency IN ('coin','gem','COIN','GEM')),
     amount        BIGINT NOT NULL,
     type          VARCHAR(30) NOT NULL CHECK (type IN
-                  ('earn','spend','transfer_in','transfer_out','refund','tax','reward')),
+                  ('earn','spend','transfer_in','transfer_out','refund','tax','reward',
+                   'EARN','SPEND','TRANSFER_IN','TRANSFER_OUT','REFUND','TAX','REWARD')),
     ref_type      VARCHAR(30),
     ref_id        UUID,
     balance_after BIGINT NOT NULL,
@@ -149,14 +155,15 @@ CREATE TABLE economy.market_listings (
     unit_price         BIGINT NOT NULL CHECK (unit_price > 0),
     status             VARCHAR(25) NOT NULL DEFAULT 'pending_escrow'
                        CHECK (status IN
-                       ('pending_escrow','active','sold','cancelled','expired','escrow_failed')),
+                       ('pending_escrow','active','sold','cancelled','expired','escrow_failed',
+                        'PENDING_ESCROW','ACTIVE','SOLD','CANCELLED','EXPIRED','ESCROW_FAILED')),
     version            BIGINT NOT NULL DEFAULT 0,
     expires_at         TIMESTAMPTZ NOT NULL,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_listings_active ON economy.market_listings(status, expires_at)
-    WHERE status = 'active';
+    WHERE status IN ('active','ACTIVE');
 CREATE INDEX idx_listings_item   ON economy.market_listings(item_code, quality, status, unit_price);
 CREATE INDEX idx_listings_seller ON economy.market_listings(seller_id, status);
 
@@ -169,7 +176,8 @@ CREATE TABLE economy.market_orders (
     total_price BIGINT NOT NULL,
     tax         BIGINT NOT NULL DEFAULT 0,
     status      VARCHAR(20) NOT NULL DEFAULT 'completed'
-                CHECK (status IN ('pending','completed','refunded','failed')),
+                CHECK (status IN ('pending','completed','refunded','failed',
+                                  'PENDING','COMPLETED','REFUNDED','FAILED')),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_orders_buyer ON economy.market_orders(buyer_id, created_at DESC);
@@ -216,7 +224,9 @@ CREATE TABLE economy.mailbox_items (
     source_type   VARCHAR(30) NOT NULL
                   CHECK (source_type IN
                   ('harvest_overflow','craft_overflow','market_expired',
-                   'quest_reward','system_gift')),
+                   'quest_reward','system_gift',
+                   'HARVEST_OVERFLOW','CRAFT_OVERFLOW','MARKET_EXPIRED',
+                   'QUEST_REWARD','SYSTEM_GIFT')),
     ref_id        UUID,
     claimed       BOOLEAN NOT NULL DEFAULT FALSE,
     claimed_at    TIMESTAMPTZ,
@@ -246,13 +256,13 @@ CREATE TABLE economy.outbox_events (
     event_type      VARCHAR(80) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER')),
+                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER','pending','published','failed','dead_letter')),
     retry_count     SMALLINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at    TIMESTAMPTZ
 );
 CREATE INDEX idx_outbox_pending ON economy.outbox_events(created_at)
-    WHERE status = 'PENDING';
+    WHERE status IN ('PENDING','pending');
 
 CREATE TABLE economy.processed_events (
     event_id        UUID NOT NULL,

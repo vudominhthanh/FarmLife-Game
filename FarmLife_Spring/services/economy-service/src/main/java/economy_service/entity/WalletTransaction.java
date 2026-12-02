@@ -1,7 +1,7 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.CurrencyType;
-import entity.enums.WalletTransactionType;
+import economy_service.entity.enums.CurrencyType;
+import economy_service.entity.enums.WalletTransactionType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;

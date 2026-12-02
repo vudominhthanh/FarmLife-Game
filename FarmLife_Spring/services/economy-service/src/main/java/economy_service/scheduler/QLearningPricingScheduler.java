@@ -1,12 +1,12 @@
-package scheduler;
+package economy_service.scheduler;
 
-import contracts.KafkaTopics;
-import contracts.MarketPriceTickEvent;
-import entity.MarketTicker;
-import entity.PriceCandle;
-import outbox.EconomyOutboxService;
-import repository.MarketTickerRepository;
-import repository.PriceCandleRepository;
+import commonlib.contracts.KafkaTopics;
+import commonlib.contracts.MarketPriceTickEvent;
+import economy_service.entity.MarketTicker;
+import economy_service.entity.PriceCandle;
+import economy_service.outbox.EconomyOutboxService;
+import economy_service.repository.MarketTickerRepository;
+import economy_service.repository.PriceCandleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

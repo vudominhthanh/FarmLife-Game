@@ -1,4 +1,4 @@
-package dto;
+package identity_service.dto;
 
 import tools.jackson.databind.JsonNode;
 import java.time.Instant;

@@ -1,12 +1,12 @@
-package service;
+package economy_service.service;
 
-import dto.ClaimMailboxResponse;
-import dto.MailboxItemResponse;
-import entity.MailboxItem;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.EconomyMapper;
-import repository.MailboxItemRepository;
+import economy_service.dto.ClaimMailboxResponse;
+import economy_service.dto.MailboxItemResponse;
+import economy_service.entity.MailboxItem;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import economy_service.mapper.EconomyMapper;
+import economy_service.repository.MailboxItemRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

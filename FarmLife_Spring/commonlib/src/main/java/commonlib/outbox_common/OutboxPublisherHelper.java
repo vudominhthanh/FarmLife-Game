@@ -1,8 +1,9 @@
-package outbox_common;
+package commonlib.outbox_common;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Component
+@ConditionalOnBean(OutboxEventRepository.class)
 @RequiredArgsConstructor
 public class OutboxPublisherHelper {
 

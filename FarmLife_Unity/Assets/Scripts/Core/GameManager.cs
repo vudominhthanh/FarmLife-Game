@@ -1,0 +1,273 @@
+using System;
+using System.Threading.Tasks;
+using FarmLife.AIChat;
+using FarmLife.Containers;
+using FarmLife.Core.Network;
+using FarmLife.Farming;
+using FarmLife.HUD;
+using FarmLife.Inventory;
+using FarmLife.NPC;
+using FarmLife.Player;
+using FarmLife.Production;
+using FarmLife.Progression;
+using FarmLife.Quests;
+using FarmLife.Settings;
+using FarmLife.Social;
+using FarmLife.TimeSystem;
+using FarmLife.Trading;
+using UnityEngine;
+
+namespace FarmLife.Core
+{
+    /// <summary>
+    /// Central Feature-based Coordinator replacing the monolithic GameBootstrapper.
+    /// Initializes Core Network, Feature Controllers, binds UI panels, and runs initial Backend sync.
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        [Header("Core Catalogs (Optional Inspector Overrides)")]
+        [SerializeField] private ItemDatabase itemDatabase;
+        [SerializeField] private CropDatabase cropDatabase;
+
+        // Feature Controllers
+        public PlayerLevelController LevelController { get; private set; }
+        public TimeController TimeCtrl { get; private set; }
+        public EnergyController EnergyCtrl { get; private set; }
+        public InventoryController InventoryCtrl { get; private set; }
+        public ContainerController ContainerCtrl { get; private set; }
+        public FarmingController FarmingCtrl { get; private set; }
+        public ProductionController ProductionCtrl { get; private set; }
+        public QuestController QuestCtrl { get; private set; }
+        public AIChatController AiChatCtrl { get; private set; }
+        public MerchantController MerchantCtrl { get; private set; }
+        public VillagerOrderController VillagerCtrl { get; private set; }
+        public NPCDialogueController NpcCtrl { get; private set; }
+        public SocialController SocialCtrl { get; private set; }
+        public SettingsController SettingsCtrl { get; private set; }
+        public AnimalBarnController AnimalCtrl { get; private set; }
+        public AreaUnlockService AreaUnlockSvc { get; private set; }
+        public SaveService SaveSvc { get; private set; }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            InitializeCoreSystems();
+            InitializeFeatureControllers();
+        }
+
+        private async void Start()
+        {
+            BindSceneViewsAndUI();
+
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+            {
+                await SyncSessionFromBackendAsync();
+            }
+            else
+            {
+                if (!SaveSvc.LoadLocal(LevelController.Profile, LevelController.Wallet, TimeCtrl, InventoryCtrl, AreaUnlockSvc))
+                {
+                    SeedOfflineStarterInventory();
+                }
+                GameEvents.TriggerSessionReady();
+            }
+        }
+
+        private void InitializeCoreSystems()
+        {
+            PauseManager.EnsureExists();
+            AudioManager.EnsureExists();
+            ApiClient.EnsureExists();
+            StompClient.EnsureExists();
+            TimeCtrl = TimeController.EnsureExists();
+            SaveSvc = new SaveService();
+            AreaUnlockSvc = new AreaUnlockService();
+            if (FindAnyObjectByType<FarmLife.HUD.FarmLifeWindowRouter>(FindObjectsInactive.Include) == null)
+            {
+                gameObject.AddComponent<FarmLife.HUD.FarmLifeWindowRouter>();
+            }
+        }
+
+        private void InitializeFeatureControllers()
+        {
+            LevelController = GetOrAdd<PlayerLevelController>();
+            LevelController.Bind(new PlayerProfile(AuthManager.DisplayName), new Wallet(500));
+
+            EnergyCtrl = GetOrAdd<EnergyController>();
+            EnergyCtrl.Bind(LevelController.Profile.Energy, LevelController.Wallet, TimeCtrl);
+
+            InventoryCtrl = FindAnyObjectByType<InventoryController>() ?? GetOrAdd<InventoryController>();
+            ContainerCtrl = FindAnyObjectByType<ContainerController>() ?? GetOrAdd<ContainerController>();
+            ContainerCtrl.Bind(InventoryCtrl);
+
+            FarmingCtrl = FindAnyObjectByType<FarmingController>() ?? GetOrAdd<FarmingController>();
+            ProductionCtrl = FindAnyObjectByType<ProductionController>() ?? GetOrAdd<ProductionController>();
+            ProductionCtrl.Bind(InventoryCtrl, EnergyCtrl);
+
+            QuestCtrl = GetOrAdd<QuestController>();
+            QuestCtrl.Bind(LevelController);
+
+            AiChatCtrl = GetOrAdd<AIChatController>();
+            MerchantCtrl = GetOrAdd<MerchantController>();
+            MerchantCtrl.Bind(InventoryCtrl, LevelController);
+
+            VillagerCtrl = GetOrAdd<VillagerOrderController>();
+            VillagerCtrl.Bind(InventoryCtrl, LevelController, MerchantCtrl.Service);
+
+            NpcCtrl = GetOrAdd<NPCDialogueController>();
+            NpcCtrl.Bind(QuestCtrl.Service);
+
+            SocialCtrl = GetOrAdd<SocialController>();
+            SettingsCtrl = GetOrAdd<SettingsController>();
+            AnimalCtrl = GetOrAdd<AnimalBarnController>();
+
+            GameEvents.OnTimeAdvanced += HandleSpoilageOnTimeAdvance;
+            GameEvents.OnDayChanged += (_, _, _) => AutoSaveIfEnabled();
+        }
+
+        private T GetOrAdd<T>() where T : Component => GetComponent<T>() ?? gameObject.AddComponent<T>();
+
+        public void BindSceneViewsAndUI()
+        {
+            // Player
+            var move = FindAnyObjectByType<PlayerMovement>();
+            if (move != null)
+            {
+                move.BindProfile(LevelController.Profile);
+                SettingsCtrl.Bind(move);
+            }
+
+            var toolCtrl = FindAnyObjectByType<PlayerToolController>();
+            if (toolCtrl != null) toolCtrl.Bind(FarmingCtrl, InventoryCtrl, EnergyCtrl);
+
+            var interaction = FindAnyObjectByType<PlayerInteraction>();
+            if (interaction != null)
+            {
+                FindAnyObjectByType<WorldInteractPromptUI>(FindObjectsInactive.Include)?.Bind(interaction);
+            }
+
+            // World objects
+            FarmingCtrl.RegisterScenePlots();
+
+            foreach (var w in FindObjectsByType<WindmillView>(FindObjectsInactive.Include))
+                w.Bind(ProductionCtrl);
+
+            foreach (var b in FindObjectsByType<SleepInteractable>(FindObjectsInactive.Include))
+                b.Bind(EnergyCtrl);
+
+            foreach (var a in FindObjectsByType<AreaBoundaryView>(FindObjectsInactive.Include))
+                a.BindServices(AreaUnlockSvc, LevelController.Wallet, LevelController.Profile);
+
+            // UIs
+            foreach (var dh in FindObjectsByType<ItemDragHandler>(FindObjectsInactive.Include))
+            {
+                dh.RegisterOverlayIfNeeded();
+            }
+            FindAnyObjectByType<HUDController>(FindObjectsInactive.Include)?.Bind(LevelController.Profile, LevelController.Wallet, TimeCtrl);
+            FindAnyObjectByType<HotbarUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl);
+            FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl);
+            FindAnyObjectByType<MailboxUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl.Service);
+            FindAnyObjectByType<ContainerUI>(FindObjectsInactive.Include)?.Bind(ContainerCtrl);
+            foreach (var pv in FindObjectsByType<ContainerPanelView>(FindObjectsInactive.Include))
+                pv.WireButtons();
+            FindAnyObjectByType<GreenhouseUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl, FarmingCtrl, EnergyCtrl);
+            FindAnyObjectByType<HouseSleepUI>(FindObjectsInactive.Include)?.Bind(EnergyCtrl);
+            FindAnyObjectByType<ProductionUI>(FindObjectsInactive.Include)?.Bind(ProductionCtrl, InventoryCtrl);
+            FindAnyObjectByType<QuestUI>(FindObjectsInactive.Include)?.Bind(QuestCtrl);
+            FindAnyObjectByType<AIChatUI>(FindObjectsInactive.Include)?.Bind(AiChatCtrl, LevelController.Profile);
+            FindAnyObjectByType<MerchantUI>(FindObjectsInactive.Include)?.Bind(MerchantCtrl, InventoryCtrl, LevelController);
+            FindAnyObjectByType<VillagerOrderUI>(FindObjectsInactive.Include)?.Bind(VillagerCtrl, InventoryCtrl);
+            FindAnyObjectByType<MarketBoardUI>(FindObjectsInactive.Include)?.Bind(MerchantCtrl.Service);
+            FindAnyObjectByType<NPCDialogueUI>(FindObjectsInactive.Include)?.Bind(NpcCtrl);
+            FindAnyObjectByType<NpcVisitorManager>(FindObjectsInactive.Include)?.Bind(MerchantCtrl.Service, VillagerCtrl);
+            FindAnyObjectByType<SocialHubUI>(FindObjectsInactive.Include)?.Bind(SocialCtrl);
+            FindAnyObjectByType<AnimalBarnUI>(FindObjectsInactive.Include)?.Bind(AnimalCtrl);
+            FindAnyObjectByType<SettingsUI>(FindObjectsInactive.Include)?.Bind(SettingsCtrl, SaveLocalSnapshot, LoadLocalSnapshot);
+            FindAnyObjectByType<BuildingQuickBarUI>(FindObjectsInactive.Include)?.BindAllButtons();
+        }
+
+        public async Task SyncSessionFromBackendAsync()
+        {
+            StompClient.Instance.Connect();
+            InventoryCtrl.Service.RegisterRealtimeHandlers();
+            FarmingCtrl.Service.RegisterRealtimeHandlers();
+            MerchantCtrl.Service.RegisterRealtimeHandlers();
+
+            await InventoryCtrl.Service.FetchCatalogAsync();
+
+            await Task.WhenAll(
+                LevelController.LoadFromBackendAsync(),
+                EnergyCtrl.SyncFromBackendAsync(),
+                InventoryCtrl.Service.FetchInventoryAsync(),
+                InventoryCtrl.Service.FetchMailboxAsync(),
+                FarmingCtrl.Service.FetchMyFarmAsync(),
+                QuestCtrl.Service.RefreshQuestsAsync(),
+                SettingsCtrl.LoadFromBackendAsync()
+            );
+
+            if (FarmingCtrl.Service.ActiveFarm != null)
+            {
+                TimeCtrl.SyncFarmSeasonAndWeather(FarmingCtrl.Service.ActiveFarm.Season, FarmingCtrl.Service.ActiveFarm.Weather);
+            }
+
+            await Task.WhenAll(
+                InventoryCtrl.Service.FetchContainersFromServerAsync(),
+                ProductionCtrl.Service.LoadMachineAndQueueAsync(),
+                MerchantCtrl.RefreshMarketPricesAsync(),
+                VillagerCtrl.RefreshOrdersAsync()
+            );
+
+            ProductionCtrl.SyncFromServer();
+            FarmingCtrl.SyncPlotsFromServer();
+            GameEvents.TriggerSessionReady();
+        }
+
+        private void SeedOfflineStarterInventory()
+        {
+            InventoryCtrl.AddItemToBackpack("tool_hoe", 1, out _);
+            InventoryCtrl.AddItemToBackpack("tool_watering_can", 1, out _);
+            InventoryCtrl.AddItemToBackpack("tool_sickle", 1, out _);
+            InventoryCtrl.AddItemToBackpack("seed_wheat", 10, out _);
+            InventoryCtrl.AddItemToBackpack("seed_carrot", 6, out _);
+            InventoryCtrl.AddItemToBackpack("seed_pumpkin", 4, out _);
+            InventoryCtrl.AddItemToBackpack("crop_wheat", 4, out _);
+            InventoryCtrl.AddItemToBackpack("crop_carrot", 2, out _);
+        }
+
+        private void HandleSpoilageOnTimeAdvance(int m, int h, int d, Season s, int y, WeatherType w)
+        {
+            InventoryCtrl?.AdvanceSpoilageTick(1);
+        }
+
+        private void AutoSaveIfEnabled()
+        {
+            if (SettingsCtrl != null && SettingsCtrl.AutoSaveEnabled) SaveLocalSnapshot();
+        }
+
+        public void SaveLocalSnapshot()
+        {
+            SaveSvc?.SaveLocal(LevelController.Profile, LevelController.Wallet, TimeCtrl, InventoryCtrl.Service, AreaUnlockSvc);
+            SettingsCtrl?.MarkSavedNow(DateTime.Now.ToString("HH:mm"));
+            GameEvents.TriggerNotification("Lưu dữ liệu", "Đã lưu tiến trình nông trại.");
+        }
+
+        public void LoadLocalSnapshot()
+        {
+            if (SaveSvc != null && SaveSvc.LoadLocal(LevelController.Profile, LevelController.Wallet, TimeCtrl, InventoryCtrl, AreaUnlockSvc))
+            {
+                GameEvents.TriggerSessionReady();
+                GameEvents.TriggerContainerChanged(GameConstants.CONTAINER_BACKPACK);
+                GameEvents.TriggerNotification("Tải dữ liệu", "Đã khôi phục tiến trình.");
+            }
+        }
+    }
+}

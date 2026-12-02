@@ -1,7 +1,7 @@
-package repository;
+package economy_service.repository;
 
-import entity.MarketListing;
-import entity.enums.ListingStatus;
+import economy_service.entity.MarketListing;
+import economy_service.entity.enums.ListingStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

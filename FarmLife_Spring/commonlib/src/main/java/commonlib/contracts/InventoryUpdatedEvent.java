@@ -1,4 +1,4 @@
-package contracts;
+package commonlib.contracts;
 
 import java.time.OffsetDateTime;
 import java.util.List;

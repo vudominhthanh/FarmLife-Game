@@ -1,8 +1,8 @@
-package controller;
+package identity_service.controller;
 
-import dto.PlaystyleResponse;
-import dto.UpdatePlaystyleRequest;
-import service.PlaystyleService;
+import identity_service.dto.PlaystyleResponse;
+import identity_service.dto.UpdatePlaystyleRequest;
+import identity_service.service.PlaystyleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

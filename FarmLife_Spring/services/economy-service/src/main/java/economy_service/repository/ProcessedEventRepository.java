@@ -1,7 +1,7 @@
-package repository;
+package economy_service.repository;
 
-import entity.ProcessedEvent;
-import entity.ProcessedEvent.ProcessedEventId;
+import economy_service.entity.ProcessedEvent;
+import economy_service.entity.ProcessedEvent.ProcessedEventId;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;

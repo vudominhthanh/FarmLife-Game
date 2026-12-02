@@ -1,7 +1,7 @@
-package mapper;
+package identity_service.mapper;
 
-import dto.*;
-import entity.*;
+import identity_service.dto.*;
+import identity_service.entity.*;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;

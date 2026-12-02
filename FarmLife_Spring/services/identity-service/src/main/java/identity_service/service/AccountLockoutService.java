@@ -1,7 +1,7 @@
-package service;
+package identity_service.service;
 
-import entity.Account;
-import repository.AccountRepository;
+import identity_service.entity.Account;
+import identity_service.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

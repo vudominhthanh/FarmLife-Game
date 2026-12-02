@@ -1,12 +1,12 @@
-package service;
+package identity_service.service;
 
-import dto.CustomizationResponse;
-import dto.UpdateCustomizationRequest;
-import entity.Customization;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.IdentityMapper;
-import repository.CustomizationRepository;
+import identity_service.dto.CustomizationResponse;
+import identity_service.dto.UpdateCustomizationRequest;
+import identity_service.entity.Customization;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import identity_service.mapper.IdentityMapper;
+import identity_service.repository.CustomizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

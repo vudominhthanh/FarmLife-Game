@@ -1,4 +1,4 @@
-package dto;
+package economy_service.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;

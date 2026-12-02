@@ -2,13 +2,21 @@ package world_service;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {
         "world_service",
-        "commonlib",
-        "idempotency",
-        "exception"
+        "commonlib"
+})
+@EnableJpaRepositories(basePackages = {
+        "world_service.repository",
+        "commonlib.idempotency"
+})
+@EntityScan(basePackages = {
+        "world_service.entity",
+        "commonlib.idempotency"
 })
 @EnableScheduling
 public class FarmlifeApplication {
@@ -18,4 +26,3 @@ public class FarmlifeApplication {
 	}
 
 }
-

@@ -1,7 +1,7 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.ItemCategory;
-import entity.enums.ItemRarity;
+import economy_service.entity.enums.ItemCategory;
+import economy_service.entity.enums.ItemRarity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Getter;

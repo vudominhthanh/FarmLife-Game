@@ -1,15 +1,15 @@
-package service;
+package economy_service.service;
 
-import dto.WalletBalanceResponse;
-import entity.Wallet;
-import entity.WalletTransaction;
-import entity.enums.CurrencyType;
-import entity.enums.WalletTransactionType;
-import exception.BusinessException;
-import exception.CommonErrorCode;
-import mapper.EconomyMapper;
-import repository.WalletRepository;
-import repository.WalletTransactionRepository;
+import economy_service.dto.WalletBalanceResponse;
+import economy_service.entity.Wallet;
+import economy_service.entity.WalletTransaction;
+import economy_service.entity.enums.CurrencyType;
+import economy_service.entity.enums.WalletTransactionType;
+import commonlib.exception.BusinessException;
+import commonlib.exception.CommonErrorCode;
+import economy_service.mapper.EconomyMapper;
+import economy_service.repository.WalletRepository;
+import economy_service.repository.WalletTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

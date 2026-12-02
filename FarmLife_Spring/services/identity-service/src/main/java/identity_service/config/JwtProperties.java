@@ -1,4 +1,4 @@
-package config;
+package identity_service.config;
 
 import lombok.Getter;
 import lombok.Setter;

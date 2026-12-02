@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -62,6 +64,7 @@ public class AssetVariant {
     @NotNull @Positive
     private Long sizeBytes;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "sha256", length = 64, nullable = false)
     @NotBlank @Size(min = 64, max = 64)
     private String sha256;

@@ -1,6 +1,6 @@
-package entity;
+package identity_service.entity;
 
-import entity.enums.PlayerStyleTag;
+import identity_service.entity.enums.PlayerStyleTag;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import org.hibernate.annotations.JdbcTypeCode;

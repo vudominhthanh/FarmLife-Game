@@ -1,7 +1,7 @@
-package service;
+package economy_service.service;
 
-import dto.ClaimMailboxResponse;
-import dto.MailboxItemResponse;
+import economy_service.dto.ClaimMailboxResponse;
+import economy_service.dto.MailboxItemResponse;
 
 import java.util.List;
 import java.util.UUID;

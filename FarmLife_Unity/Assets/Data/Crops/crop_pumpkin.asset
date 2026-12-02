@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4829fe57fe75540aace4ef48a49a8e, type: 3}
+  m_Name: crop_pumpkin
+  m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Farming.CropData
+  cropCode: crop_pumpkin
+  displayName: Bi ngo khong lo
+  seedItem: {fileID: 11400000, guid: 1fef7ee645b000f4cbd0d2f1bf04842c, type: 2}
+  harvestItem: {fileID: 11400000, guid: 99447e6730805b4478d3d401ef385146, type: 2}
+  seedItemCode: seed_pumpkin
+  harvestItemCode: crop_pumpkin
+  minYield: 1
+  maxYield: 2
+  harvestXP: 15
+  timePerStage: 5
+  stageDurationsInMinutes: 140000001e00000028000000i
+  stageSprites:
+  - {fileID: -8046388129001153825, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  - {fileID: -7396305697263286651, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  - {fileID: -4968072622433853253, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  - {fileID: -167575426429258219, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  readySprite: {fileID: -167575426429258219, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  witheredSprite: {fileID: 0}
+  allowedSeasons: 000000000100000002000000i
+  canGrowInGreenhouse: 1
+  dailyWitherRiskWithoutWater: 0.35
+  stormDamageRisk: 0.15
+  regrowAfterHarvest: 0
+  regrowToStage: 2

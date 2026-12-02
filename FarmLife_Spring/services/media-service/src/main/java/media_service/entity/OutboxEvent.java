@@ -44,7 +44,8 @@ public class OutboxEvent {
     @NotNull
     private OutboxStatus status = OutboxStatus.PENDING;
 
-    @Column(name = "retry_count", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    @Column(name = "retry_count", nullable = false)
     @NotNull @PositiveOrZero
     private Integer retryCount = 0;
 

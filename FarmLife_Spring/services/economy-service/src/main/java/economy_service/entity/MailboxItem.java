@@ -1,6 +1,6 @@
-package entity;
+package economy_service.entity;
 
-import entity.enums.MailboxSourceType;
+import economy_service.entity.enums.MailboxSourceType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -12,6 +12,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.sql.Types;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -40,7 +41,8 @@ public class MailboxItem {
     @NotNull @Positive
     private Integer quantity;
 
-    @Column(name = "quality", nullable = false, columnDefinition = "smallint")
+    @JdbcTypeCode(Types.SMALLINT)
+    @Column(name = "quality", nullable = false)
     @NotNull @Min(0) @Max(100)
     private Integer quality = 100;
 

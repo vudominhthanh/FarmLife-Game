@@ -1,8 +1,8 @@
-package controller;
+package identity_service.controller;
 
-import dto.CustomizationResponse;
-import dto.UpdateCustomizationRequest;
-import service.CustomizationService;
+import identity_service.dto.CustomizationResponse;
+import identity_service.dto.UpdateCustomizationRequest;
+import identity_service.service.CustomizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

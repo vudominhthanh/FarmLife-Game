@@ -1,5 +1,6 @@
 package world_service.controller;
 
+import commonlib.idempotency.Idempotent;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -45,5 +46,15 @@ public class PlotController {
             @RequestHeader("X-Player-Id") UUID playerId
     ) {
         return ResponseEntity.ok(plantingService.harvestCrop(farmId, plotId, playerId));
+    }
+
+    @PostMapping("/clear")
+    @Idempotent
+    public ResponseEntity<PlotResponse> clearPlot(
+            @PathVariable UUID farmId,
+            @PathVariable UUID plotId,
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(plantingService.clearPlot(farmId, plotId, playerId));
     }
 }

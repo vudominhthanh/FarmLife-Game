@@ -1,8 +1,8 @@
 package social_quest_service.scheduler;
 
 import tools.jackson.databind.ObjectMapper;
-import contracts.EventEnvelope;
-import contracts.KafkaTopics;
+import commonlib.contracts.EventEnvelope;
+import commonlib.contracts.KafkaTopics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

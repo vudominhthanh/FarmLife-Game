@@ -54,8 +54,10 @@ CREATE TABLE world.farms (
     size_level   INT NOT NULL DEFAULT 1,
     grid_width   SMALLINT NOT NULL DEFAULT 20,
     grid_height  SMALLINT NOT NULL DEFAULT 20,
-    weather      VARCHAR(20) NOT NULL DEFAULT 'sunny',
-    season       VARCHAR(20) NOT NULL DEFAULT 'spring',
+    weather      VARCHAR(20) NOT NULL DEFAULT 'sunny'
+                 CHECK (weather IN ('sunny','rainy','cloudy','stormy','SUNNY','RAINY','CLOUDY','STORMY')),
+    season       VARCHAR(20) NOT NULL DEFAULT 'spring'
+                 CHECK (season IN ('spring','summer','autumn','winter','SPRING','SUMMER','AUTUMN','WINTER')),
     version      BIGINT NOT NULL DEFAULT 0,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -88,11 +90,12 @@ CREATE TABLE world.active_plantings (
     reservation_id     UUID,
     status             VARCHAR(20) NOT NULL DEFAULT 'pending_items'
                        CHECK (status IN
-                       ('pending_items','growing','ready','withered')),
+                       ('pending_items','growing','ready','withered',
+                        'PENDING_ITEMS','GROWING','READY','WITHERED')),
     version            BIGINT NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_plantings_ready ON world.active_plantings(ready_at)
-    WHERE is_withered = FALSE AND status IN ('growing','ready');
+    WHERE is_withered = FALSE AND status IN ('growing','ready','GROWING','READY');
 
 -- ============ MULTI-TILE PLACED OBJECTS ============
 CREATE TABLE world.placed_objects (
@@ -101,7 +104,8 @@ CREATE TABLE world.placed_objects (
     object_code     VARCHAR(50) NOT NULL,
     object_type     VARCHAR(30) NOT NULL
                     CHECK (object_type IN
-                    ('building','machine','sprinkler','decoration','fence')),
+                    ('building','machine','sprinkler','decoration','fence',
+                     'BUILDING','MACHINE','SPRINKLER','DECORATION','FENCE')),
     origin_x        INT NOT NULL,
     origin_y        INT NOT NULL,
     width           SMALLINT NOT NULL DEFAULT 1 CHECK (width > 0),
@@ -122,7 +126,7 @@ EXCLUDE USING gist (
         point(origin_x, origin_y),
         point(origin_x + width - 0.01, origin_y + height - 0.01)
     ) WITH &&
-) WHERE (object_type IN ('building','machine','sprinkler'));
+) WHERE (object_type IN ('building','machine','sprinkler','BUILDING','MACHINE','SPRINKLER'));
 
 -- ============ ANIMALS ============
 CREATE TABLE world.animals (
@@ -137,7 +141,7 @@ CREATE TABLE world.animals (
     hunger                  SMALLINT NOT NULL DEFAULT 100 CHECK (hunger BETWEEN 0 AND 100),
     happiness               SMALLINT NOT NULL DEFAULT 100 CHECK (happiness BETWEEN 0 AND 100),
     stage                   VARCHAR(20) NOT NULL DEFAULT 'baby'
-                            CHECK (stage IN ('baby','young','adult','elder')),
+                            CHECK (stage IN ('baby','young','adult','elder','BABY','YOUNG','ADULT','ELDER')),
     last_fed_at             TIMESTAMPTZ,
     last_product_at         TIMESTAMPTZ,
     feeding_reservation_id  UUID,
@@ -167,7 +171,8 @@ CREATE TABLE world.craft_queue (
     quantity           INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
     status             VARCHAR(20) NOT NULL DEFAULT 'pending_items'
                        CHECK (status IN
-                       ('pending_items','in_progress','done','claimed','cancelled','failed')),
+                       ('pending_items','in_progress','done','claimed','cancelled','failed',
+                        'PENDING_ITEMS','IN_PROGRESS','DONE','CLAIMED','CANCELLED','FAILED')),
     reservation_id     UUID,
     started_at         TIMESTAMPTZ,
     finishes_at        TIMESTAMPTZ,
@@ -182,7 +187,7 @@ CREATE TABLE world.farm_permissions (
     farm_id     UUID NOT NULL REFERENCES world.farms(farm_id) ON DELETE CASCADE,
     player_id   UUID NOT NULL,
     role        VARCHAR(20) NOT NULL DEFAULT 'visitor'
-                CHECK (role IN ('co_owner','helper','visitor')),
+                CHECK (role IN ('co_owner','helper','visitor','CO_OWNER','HELPER','VISITOR')),
     can_water   BOOLEAN NOT NULL DEFAULT TRUE,
     can_harvest BOOLEAN NOT NULL DEFAULT FALSE,
     can_build   BOOLEAN NOT NULL DEFAULT FALSE,
@@ -197,7 +202,7 @@ CREATE TABLE world.action_replay_log (
     payload          JSONB NOT NULL,
     idempotency_key  UUID NOT NULL,
     status           VARCHAR(20) NOT NULL DEFAULT 'applied'
-                     CHECK (status IN ('applied','rejected','pending')),
+                     CHECK (status IN ('applied','rejected','pending','APPLIED','REJECTED','PENDING')),
     rejection_reason VARCHAR(120),
     applied_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (player_id, client_seq)
@@ -223,13 +228,13 @@ CREATE TABLE world.outbox_events (
     event_type      VARCHAR(80) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER')),
+                    CHECK (status IN ('PENDING','PUBLISHED','FAILED','DEAD_LETTER','pending','published','failed','dead_letter')),
     retry_count     SMALLINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at    TIMESTAMPTZ
 );
 CREATE INDEX idx_outbox_pending ON world.outbox_events(created_at)
-    WHERE status = 'PENDING';
+    WHERE status IN ('PENDING','pending');
 
 CREATE TABLE world.processed_events (
     event_id        UUID NOT NULL,

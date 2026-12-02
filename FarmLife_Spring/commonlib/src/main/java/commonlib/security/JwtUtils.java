@@ -1,4 +1,4 @@
-package security;
+package commonlib.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -18,7 +18,7 @@ public class JwtUtils {
     private final long expirationMs;
 
     public JwtUtils(
-            @Value("${farmlife.jwt.secret}") String secret,
+            @Value("${farmlife.jwt.secret:farmlife_default_dev_secret_key_must_be_at_least_256_bits_long_for_hmac_sha}") String secret,
             @Value("${farmlife.jwt.expiration-ms:86400000}") long expirationMs
     ) {
         this.secretKey = Keys.hmacShaKeyFor(

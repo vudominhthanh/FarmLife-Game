@@ -1,7 +1,7 @@
-package service;
+package identity_service.service;
 
-import dto.CustomizationResponse;
-import dto.UpdateCustomizationRequest;
+import identity_service.dto.CustomizationResponse;
+import identity_service.dto.UpdateCustomizationRequest;
 
 import java.util.UUID;
 

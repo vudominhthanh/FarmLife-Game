@@ -1,7 +1,7 @@
-package controller;
+package identity_service.controller;
 
-import dto.PlayerStatResponse;
-import service.PlayerStatService;
+import identity_service.dto.PlayerStatResponse;
+import identity_service.service.PlayerStatService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

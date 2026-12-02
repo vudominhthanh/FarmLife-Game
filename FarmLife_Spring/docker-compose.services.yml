@@ -23,8 +23,8 @@ services:
       WORLD_SERVICE_URI: http://world-service:8083
       ECONOMY_SERVICE_URI: http://economy-service:8084
       SOCIAL_QUEST_SERVICE_URI: http://social-quest-service:8085
-      ANALYTICS_SERVICE_URI: http://analytics-service:8086
-      MEDIA_SERVICE_URI: http://media-service:8087
+      ANALYTICS_SERVICE_URI: http://analytics-service:8087
+      MEDIA_SERVICE_URI: http://media-service:8086
       AI_SERVICE_URI: http://ai-service:8088
       REALTIME_SERVICE_WS_URI: ws://realtime-service:8081
     networks:
@@ -131,10 +131,10 @@ services:
     container_name: farmlife-analytics-service
     restart: unless-stopped
     ports:
-      - "8086:8086"
+      - "8087:8087"
     environment:
       <<: *spring-common-env
-      SERVER_PORT: 8086
+      SERVER_PORT: 8087
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/analytics_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -150,10 +150,10 @@ services:
     container_name: farmlife-media-service
     restart: unless-stopped
     ports:
-      - "8087:8087"
+      - "8086:8086"
     environment:
       <<: *spring-common-env
-      SERVER_PORT: 8087
+      SERVER_PORT: 8086
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/media_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}

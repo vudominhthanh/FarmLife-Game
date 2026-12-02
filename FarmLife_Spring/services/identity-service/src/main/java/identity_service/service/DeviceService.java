@@ -1,7 +1,7 @@
-package service;
+package identity_service.service;
 
-import dto.DeviceResponse;
-import dto.RegisterDeviceRequest;
+import identity_service.dto.DeviceResponse;
+import identity_service.dto.RegisterDeviceRequest;
 
 import java.util.List;
 import java.util.UUID;

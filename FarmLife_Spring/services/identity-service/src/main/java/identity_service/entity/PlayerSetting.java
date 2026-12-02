@@ -1,4 +1,4 @@
-package entity;
+package identity_service.entity;
 
 import tools.jackson.databind.JsonNode;
 import jakarta.persistence.*;

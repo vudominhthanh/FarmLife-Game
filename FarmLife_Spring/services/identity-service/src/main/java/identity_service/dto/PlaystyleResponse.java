@@ -1,4 +1,4 @@
-package dto;
+package identity_service.dto;
 
 import java.time.Instant;
 import java.util.List;

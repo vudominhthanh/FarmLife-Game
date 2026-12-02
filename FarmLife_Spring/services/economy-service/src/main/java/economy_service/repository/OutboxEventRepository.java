@@ -1,6 +1,6 @@
-package repository;
+package economy_service.repository;
 
-import entity.OutboxEvent;
+import economy_service.entity.OutboxEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

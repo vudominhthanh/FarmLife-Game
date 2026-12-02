@@ -1,4 +1,4 @@
-package outbox_common;
+package commonlib.outbox_common;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
