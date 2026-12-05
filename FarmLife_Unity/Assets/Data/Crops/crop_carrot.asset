@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: crop_carrot
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Farming.CropData
   cropCode: crop_carrot
-  displayName: Ca rot tuoi
+  displayName: Cà rốt tươi
   seedItem: {fileID: 11400000, guid: c77b48bb86148864fbdbfa8321e33ff7, type: 2}
   harvestItem: {fileID: 11400000, guid: 6c6d82880d02e734b9f32a8d84b4615b, type: 2}
   seedItemCode: seed_carrot
@@ -22,17 +22,40 @@ MonoBehaviour:
   maxYield: 3
   harvestXP: 15
   timePerStage: 5
-  stageDurationsInMinutes: 0c0000001200000019000000i
+  stageDurationsInMinutes: 0c0000001000000014000000180000001c0000001e000000i
   stageSprites:
-  - {fileID: 2018227706277626003, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: 3868332834043518974, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: 6330426110891526577, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: 8474670595409141939, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  readySprite: {fileID: 8474670595409141939, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  - {fileID: 528207427668497956, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2621260439036511602, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8031944248180263383, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8257079274519772671, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 3722341090515857220, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2104569185921875643, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  readySprite: {fileID: -2104569185921875643, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
   witheredSprite: {fileID: 0}
-  allowedSeasons: 000000000100000002000000i
+  summerStageSprites:
+  - {fileID: 383249435826692689, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 5130923115285994531, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 1795515779481001920, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 4297341478279314326, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2939277096297649664, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8229710803531909357, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  autumnStageSprites:
+  - {fileID: -2699044828912705666, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3750303449422354289, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -9179934115808950525, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -7366247153586431152, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -5228820526731959279, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8804532362178914388, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  winterStageSprites:
+  - {fileID: -6745052916525412109, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 507032072721892843, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3091338414120434909, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -6802412715840297881, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 2658206299287495516, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3059312157042768542, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  allowedSeasons: 00000000010000000200000003000000i
   canGrowInGreenhouse: 1
   dailyWitherRiskWithoutWater: 0.35
   stormDamageRisk: 0.15
   regrowAfterHarvest: 0
-  regrowToStage: 2
+  regrowToStage: 3

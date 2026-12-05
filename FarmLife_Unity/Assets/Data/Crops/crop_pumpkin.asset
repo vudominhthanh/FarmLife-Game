@@ -13,26 +13,49 @@ MonoBehaviour:
   m_Name: crop_pumpkin
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Farming.CropData
   cropCode: crop_pumpkin
-  displayName: Bi ngo khong lo
+  displayName: Bí ngô khổng lồ
   seedItem: {fileID: 11400000, guid: 1fef7ee645b000f4cbd0d2f1bf04842c, type: 2}
   harvestItem: {fileID: 11400000, guid: 99447e6730805b4478d3d401ef385146, type: 2}
   seedItemCode: seed_pumpkin
   harvestItemCode: crop_pumpkin
   minYield: 1
   maxYield: 2
-  harvestXP: 15
+  harvestXP: 30
   timePerStage: 5
-  stageDurationsInMinutes: 140000001e00000028000000i
+  stageDurationsInMinutes: 0f000000160000001c00000020000000260000002d000000i
   stageSprites:
-  - {fileID: -8046388129001153825, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: -7396305697263286651, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: -4968072622433853253, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  - {fileID: -167575426429258219, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
-  readySprite: {fileID: -167575426429258219, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  - {fileID: 7428110143563779075, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -1809862864640062513, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 8404175700285240820, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 1593131087171628459, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -1456734528134801984, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -538966898128948009, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  readySprite: {fileID: -538966898128948009, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
   witheredSprite: {fileID: 0}
-  allowedSeasons: 000000000100000002000000i
+  summerStageSprites:
+  - {fileID: 340054852982238973, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3079993994392628905, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 7987796798595635568, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -4959523765816497394, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 5695475646537225139, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 3719553450816833443, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  autumnStageSprites:
+  - {fileID: 678793527231960386, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 6397711354949984050, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 807844997913306630, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 3768353763940930214, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3184338435076834458, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2921480510121878137, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  winterStageSprites:
+  - {fileID: -5701721292525498136, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8949553149825117697, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 3639057177965815950, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 2281244496266433292, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 6625917530082756084, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 3761633051549967667, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  allowedSeasons: 00000000010000000200000003000000i
   canGrowInGreenhouse: 1
   dailyWitherRiskWithoutWater: 0.35
   stormDamageRisk: 0.15
   regrowAfterHarvest: 0
-  regrowToStage: 2
+  regrowToStage: 3

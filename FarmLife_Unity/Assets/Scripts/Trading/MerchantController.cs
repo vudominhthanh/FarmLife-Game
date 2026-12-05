@@ -36,10 +36,25 @@ namespace FarmLife.Trading
         private void SeedDefaultMerchantCatalog()
         {
             defaultOffers.Clear();
-            defaultOffers.Add(new ShopOffer { OfferId = "offer_wheat", ItemCode = "seed_wheat", DisplayName = "Hạt Lúa Mì", UnitPrice = 20, RequiredLevel = 1 });
-            defaultOffers.Add(new ShopOffer { OfferId = "offer_carrot", ItemCode = "seed_carrot", DisplayName = "Hạt Cà Rốt", UnitPrice = 30, RequiredLevel = 1 });
-            defaultOffers.Add(new ShopOffer { OfferId = "offer_tomato", ItemCode = "seed_tomato", DisplayName = "Hạt Cà Chua", UnitPrice = 50, RequiredLevel = 2 });
-            defaultOffers.Add(new ShopOffer { OfferId = "offer_pumpkin", ItemCode = "seed_pumpkin", DisplayName = "Hạt Bí Ngô", UnitPrice = 100, RequiredLevel = 3 });
+            var pool = new List<ShopOffer>
+            {
+                new ShopOffer { OfferId = "offer_wheat", ItemCode = "seed_wheat", DisplayName = "Hạt Lúa Mì", UnitPrice = 20, RequiredLevel = 1 },
+                new ShopOffer { OfferId = "offer_carrot", ItemCode = "seed_carrot", DisplayName = "Hạt Cà Rốt", UnitPrice = 30, RequiredLevel = 1 },
+                new ShopOffer { OfferId = "offer_tomato", ItemCode = "seed_tomato", DisplayName = "Hạt Cà Chua", UnitPrice = 50, RequiredLevel = 2 },
+                new ShopOffer { OfferId = "offer_pumpkin", ItemCode = "seed_pumpkin", DisplayName = "Hạt Bí Ngô", UnitPrice = 100, RequiredLevel = 3 },
+                new ShopOffer { OfferId = "offer_strawberry", ItemCode = "seed_strawberry", DisplayName = "Hạt Dâu Tây", UnitPrice = 80, RequiredLevel = 1 },
+                new ShopOffer { OfferId = "offer_corn", ItemCode = "seed_corn", DisplayName = "Hạt Bắp Ngô", UnitPrice = 60, RequiredLevel = 1 },
+                new ShopOffer { OfferId = "offer_potato", ItemCode = "seed_potato", DisplayName = "Hạt Khoai Tây", UnitPrice = 45, RequiredLevel = 1 }
+            };
+            long bucket = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 1800L;
+            var rng = new System.Random((int)(bucket * 2654435761L));
+            for (int i = pool.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+            int take = Mathf.Min(4, pool.Count);
+            for (int i = 0; i < take; i++) defaultOffers.Add(pool[i]);
         }
 
         public long GetDynamicPrice(ShopOffer offer)
@@ -51,7 +66,7 @@ namespace FarmLife.Trading
         {
             if (tradingService == null) return;
             await tradingService.FetchMarketSnapshotAsync();
-            if (tradingService.NpcOffers != null && tradingService.NpcOffers.Count > 0)
+            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && tradingService.NpcOffers != null)
             {
                 defaultOffers.Clear();
                 foreach (var o in tradingService.NpcOffers)
@@ -66,6 +81,10 @@ namespace FarmLife.Trading
                         RequiredLevel = 1
                     });
                 }
+            }
+            else if (AuthManager.IsOfflineMode)
+            {
+                SeedDefaultMerchantCatalog();
             }
         }
 

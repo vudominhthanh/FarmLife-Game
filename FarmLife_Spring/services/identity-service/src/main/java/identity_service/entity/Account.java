@@ -49,15 +49,18 @@ public class Account {
     private String passwordHash;
 
     @NotNull
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private AccountStatus status = AccountStatus.ACTIVE;
 
     @NotNull
+    @Builder.Default
     @Column(name = "email_verified", nullable = false)
     private Boolean emailVerified = false;
 
     @NotNull
+    @Builder.Default
     @Min(0)
     @Max(32767)
     @Column(name = "failed_attempts", nullable = false)

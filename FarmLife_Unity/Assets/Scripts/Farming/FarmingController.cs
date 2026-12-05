@@ -149,7 +149,8 @@ namespace FarmLife.Farming
             {
                 if (plotViews.TryGetValue(serverPlot.PlotId, out var matched) && matched != null && !boundViews.Contains(matched))
                 {
-                    matched.PlotState.SyncFromServer(serverPlot);
+                    int stages = serverPlot.ActivePlanting != null ? (GetCropData(serverPlot.ActivePlanting.CropCode)?.TotalStages ?? 6) : 6;
+                    matched.PlotState.SyncFromServer(serverPlot, stages);
                     matched.UpdateVisuals();
                     boundViews.Add(matched);
                 }
@@ -216,7 +217,8 @@ namespace FarmLife.Farming
             for (int i = 0; i < staleKeys.Count; i++) plotViews.Remove(staleKeys[i]);
 
             view.SetServerPlotId(serverPlot.PlotId);
-            view.PlotState.SyncFromServer(serverPlot);
+            int stages = serverPlot.ActivePlanting != null ? (GetCropData(serverPlot.ActivePlanting.CropCode)?.TotalStages ?? 6) : 6;
+            view.PlotState.SyncFromServer(serverPlot, stages);
             plotViews[serverPlot.PlotId] = view;
             view.UpdateVisuals();
         }
@@ -328,12 +330,9 @@ namespace FarmLife.Farming
                     }
                     if (res.Data != null) state.SyncFromServer(res.Data);
                 }
-                else
-                {
-                    long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
-                    state.Water(min);
-                }
 
+                long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
+                state.Water(min);
                 energyCtrl?.TrySpend(GameConstants.WATER_ENERGY_COST);
                 plot.UpdateVisuals();
                 GameEvents.TriggerPlotWatered(state.PlotId);
@@ -343,6 +342,18 @@ namespace FarmLife.Farming
             // 5. Gieo hạt
             if (heldDef != null && heldDef.Category == ItemType.Seed)
             {
+                if (state.IsOccupied)
+                {
+                    GameEvents.TriggerNotification("Ô đất đã có cây", "Ô đất này đang trồng cây rồi.");
+                    return;
+                }
+
+                if (!state.IsGreenhouse && state.SoilState == SoilState.Empty)
+                {
+                    GameEvents.TriggerNotification("Chưa cuốc đất", "Hãy dùng Cuốc (Hoe) xới đất trước!");
+                    return;
+                }
+
                 var cropDef = FindCropBySeed(heldDef);
                 if (cropDef == null)
                 {
@@ -381,11 +392,6 @@ namespace FarmLife.Farming
                 }
                 else
                 {
-                    if (state.SoilState == SoilState.Empty)
-                    {
-                        GameEvents.TriggerNotification("Chưa cuốc đất", "Hãy dùng cuốc xới đất trước!");
-                        return;
-                    }
                     long min = TimeController.Instance != null ? TimeController.Instance.CurrentMinute : 0;
                     energyCtrl?.TrySpend(GameConstants.PLANT_ENERGY_COST);
                     state.Plant(cropDef.CropCode, min);

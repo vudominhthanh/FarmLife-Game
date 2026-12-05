@@ -9,5 +9,8 @@ public record NpcVisitorResponse(
         String greeting,
         long bucketIndex,
         long remainingSeconds,
-        Instant expiresAt
+        Instant expiresAt,
+        boolean present,
+        Instant nextWindowAt,
+        long secondsUntilNextWindow
 ) {}

@@ -47,7 +47,7 @@ namespace FarmLife.Farming
         private DateTimeOffset? readyAtUtc;
         private DateTimeOffset? plantedAtUtc;
 
-        public void SyncFromServer(ActivePlantingResponse server)
+        public void SyncFromServer(ActivePlantingResponse server, int totalStages = 6)
         {
             if (server == null) return;
             cropCode = server.CropCode;
@@ -58,7 +58,7 @@ namespace FarmLife.Farming
             if (DateTimeOffset.TryParse(server.PlantedAt, out var pDt)) plantedAtUtc = pDt.ToUniversalTime();
             if (DateTimeOffset.TryParse(server.ReadyAt, out var rDt)) readyAtUtc = rDt.ToUniversalTime();
 
-            RefreshOnlineProgress(3);
+            RefreshOnlineProgress(Mathf.Max(1, totalStages));
             if (string.Equals(server.Status, "READY", StringComparison.OrdinalIgnoreCase)) isReady = true;
         }
 
@@ -164,7 +164,7 @@ namespace FarmLife.Farming
             soilState = SoilState.Empty;
         }
 
-        public void SyncFromServer(PlotResponse serverPlot)
+        public void SyncFromServer(PlotResponse serverPlot, int totalStages = 6)
         {
             if (serverPlot == null) return;
             plotId = serverPlot.PlotId;
@@ -175,7 +175,7 @@ namespace FarmLife.Farming
             if (serverPlot.ActivePlanting != null)
             {
                 crop ??= new CropInstance();
-                crop.SyncFromServer(serverPlot.ActivePlanting);
+                crop.SyncFromServer(serverPlot.ActivePlanting, totalStages);
                 isPendingServer = string.Equals(serverPlot.ActivePlanting.Status, "PENDING_ITEMS", StringComparison.OrdinalIgnoreCase);
                 soilState = serverPlot.ActivePlanting.Watered ? SoilState.Watered : SoilState.Growing;
                 if (crop.IsReady) soilState = SoilState.Ready;

@@ -34,7 +34,6 @@ public class SocialQuestOutboxService {
         }
 
         OutboxEvent event = OutboxEvent.builder()
-                .eventId(UUID.randomUUID())
                 .aggregateType(aggregateType)
                 .aggregateId(aggregateId)
                 .eventType(eventType)

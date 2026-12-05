@@ -153,6 +153,20 @@ namespace FarmLife.Trading
             if (buyListParent == null) return;
             ClearChildrenExceptTemplate(buyListParent, buyRowTemplate);
 
+            if (controller.Offers.Count == 0)
+            {
+                var emptyGo = new GameObject("EmptyMerchantNotice", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+                emptyGo.transform.SetParent(buyListParent, false);
+                emptyGo.GetComponent<LayoutElement>().preferredHeight = 72f;
+                var t = emptyGo.GetComponent<TextMeshProUGUI>();
+                t.text = "Thương Nhân Lily hiện chưa ghé thăm.\nHãy chờ lượt mới mỗi 30 phút (UTC)!";
+                t.fontSize = 20f;
+                t.alignment = TextAlignmentOptions.Center;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                t.color = Color.white;
+                return;
+            }
+
             for (int i = 0; i < controller.Offers.Count; i++)
             {
                 var offer = controller.Offers[i];
@@ -199,8 +213,8 @@ namespace FarmLife.Trading
                 emptyGo.transform.SetParent(sellListParent, false);
                 emptyGo.GetComponent<LayoutElement>().preferredHeight = 48f;
                 var t = emptyGo.GetComponent<TextMeshProUGUI>();
-                t.text = "Trong tui Hotbar khong co vat pham nao de ban.";
-                t.fontSize = 16f;
+                t.text = "Trong túi Hotbar không có vật phẩm nào để bán.";
+                t.fontSize = 20f;
                 t.alignment = TextAlignmentOptions.Center;
                 t.color = Color.white;
                 return;

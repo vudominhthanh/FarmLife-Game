@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 import world_service.entity.enums.PlantingStatus;
 
 @Entity
@@ -17,7 +18,7 @@ import world_service.entity.enums.PlantingStatus;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ActivePlanting {
+public class ActivePlanting implements Persistable<UUID> {
 
     @Id
     @Column(name = "plot_id", nullable = false)
@@ -35,6 +36,7 @@ public class ActivePlanting {
     private CropCatalog crop;
 
     @Column(name="current_stage", nullable=false)
+    @Builder.Default
     @NotNull
     @Min(0)
     private Short currentStage=0;
@@ -52,6 +54,7 @@ public class ActivePlanting {
     private OffsetDateTime readyAt;
 
     @Column(name="is_watered", nullable=false)
+    @Builder.Default
     private boolean watered=false;
 
     @Column(name="last_watered_at")
@@ -62,24 +65,48 @@ public class ActivePlanting {
     private String fertilizerCode;
 
     @Column(name="harvest_count", nullable=false)
+    @Builder.Default
     @NotNull
     @Min(0)
     private Short harvestCount=0;
 
     @Column(name="is_withered", nullable=false)
+    @Builder.Default
     private boolean withered=false;
 
     @Column(name="reservation_id")
     private UUID reservationId;
 
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(nullable=false, length=20)
     @NotNull
     private PlantingStatus status= PlantingStatus.PENDING_ITEMS;
 
     @Version
+    @Builder.Default
     @Column(nullable=false)
     private Long version=0L;
+
+    @Transient
+    @Builder.Default
+    private boolean newEntity = true;
+
+    @Override
+    public UUID getId() {
+        return plotId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity || plotId == null;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markPersisted() {
+        this.newEntity = false;
+    }
 
     @PrePersist
     void init() {

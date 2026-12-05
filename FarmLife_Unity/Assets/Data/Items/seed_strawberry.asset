@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: seed_strawberry
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Core.ItemDefinition
   itemCode: seed_strawberry
-  displayName: Hat giong Dau tay
-  description: Cay quy cho qua ngot
-  sourceDescription: Cua hang Thuong Nhan
-  icon: {fileID: 3868332834043518974, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  displayName: Hạt giống Dâu tây
+  description: Gieo trồng Dâu tây mọng (6 giai đoạn phát triển).
+  sourceDescription: Cửa hàng Thương Nhân
+  icon: {fileID: 4063188685750092319, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
   worldPrefab: {fileID: 0}
   category: 1
   toolType: 0

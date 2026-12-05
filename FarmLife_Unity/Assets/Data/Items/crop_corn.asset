@@ -13,19 +13,19 @@ MonoBehaviour:
   m_Name: crop_corn
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Core.ItemDefinition
   itemCode: crop_corn
-  displayName: Bap ngo ngot
-  description: Dung xay Bot ngo hoac ban cho Dan lang
-  sourceDescription: Thu hoach nong trai
-  icon: {fileID: -1044968166336746788, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  displayName: Bắp ngô ngọt
+  description: Thu hoạch từ Bắp ngô ngọt.
+  sourceDescription: Nông trại
+  icon: {fileID: 4424480562007942895, guid: 8952427836f83954ea237ee04f3b4574, type: 3}
   worldPrefab: {fileID: 0}
-  category: 2
+  category: 0
   toolType: 0
   isStackable: 1
   maxStack: 999
   isAllowedInSilo: 1
   isAllowedInStorage: 0
   spoilageMinutesOutsideSilo: 0
-  baseBuyPrice: 55
+  baseBuyPrice: 56
   baseSellPrice: 45
   requiredLevelToBuy: 1
   energyRestore: 0

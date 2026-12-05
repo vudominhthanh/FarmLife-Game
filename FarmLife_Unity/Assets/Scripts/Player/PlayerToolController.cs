@@ -49,10 +49,16 @@ namespace FarmLife.Player
             if (Camera.main == null || farmingController == null || inventoryController == null) return;
 
             Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            RaycastHit2D hit = Physics2D.Raycast(mouseWorld, Vector2.zero);
-            if (hit.collider == null) return;
-
-            var plot = hit.collider.GetComponent<CropPlot>();
+            Collider2D[] hits = Physics2D.OverlapPointAll(mouseWorld);
+            CropPlot plot = null;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i] != null && hits[i].TryGetComponent<CropPlot>(out var candidate))
+                {
+                    plot = candidate;
+                    break;
+                }
+            }
             if (plot == null) return;
 
             if (Vector2.Distance(transform.position, plot.transform.position) > interactionRange)

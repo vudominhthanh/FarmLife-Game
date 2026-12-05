@@ -1,7 +1,7 @@
 package identity_service.dto;
 
-import tools.jackson.databind.JsonNode;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 public record PlayerSettingsResponse(
@@ -9,8 +9,8 @@ public record PlayerSettingsResponse(
         String language,
         Short musicVolume,
         Short sfxVolume,
-        JsonNode notifications,
-        JsonNode privacy,
+        Map<String, Object> notifications,
+        Map<String, Object> privacy,
         Long version,
         Instant updatedAt
 ) {}

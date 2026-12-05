@@ -23,6 +23,7 @@ public class Inventory {
     private UUID playerId;
 
     @Column(name = "capacity", nullable = false)
+    @Builder.Default
     @NotNull @Min(1)
     private Integer capacity = 100;
 

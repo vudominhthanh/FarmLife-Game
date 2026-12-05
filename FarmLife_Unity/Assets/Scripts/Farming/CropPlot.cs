@@ -1,4 +1,5 @@
 using FarmLife.Core;
+using FarmLife.TimeSystem;
 using UnityEngine;
 
 namespace FarmLife.Farming
@@ -198,10 +199,12 @@ namespace FarmLife.Farming
                     if (cropDef != null)
                     {
                         cropRenderer.gameObject.SetActive(true);
+                        Season currentSeason = TimeController.Instance != null ? TimeController.Instance.CurrentSeason : Season.Spring;
                         cropRenderer.sprite = cropDef.GetSpriteForStage(
                             plotState.Crop.CurrentStage,
                             plotState.Crop.IsReady,
-                            plotState.Crop.IsWithered
+                            plotState.Crop.IsWithered,
+                            currentSeason
                         );
                         cropRenderer.color = plotState.IsPendingServer ? pendingTint : Color.white;
                         FitCropRendererToTile(cropRenderer);

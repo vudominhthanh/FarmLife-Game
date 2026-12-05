@@ -59,10 +59,12 @@ public class NpcAgent {
     @NotBlank @Size(max = 50)
     private String currentMapCode = "town_square";
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "coord_x", nullable = false, columnDefinition = "smallint")
     @NotNull
     private Integer coordX = 0;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "coord_y", nullable = false, columnDefinition = "smallint")
     @NotNull
     private Integer coordY = 0;

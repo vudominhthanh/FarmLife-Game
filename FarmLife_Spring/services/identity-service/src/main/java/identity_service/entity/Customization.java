@@ -3,6 +3,7 @@ package identity_service.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class Customization {
+public class Customization implements Persistable<UUID> {
 
     @Id
     @Column(name = "player_id", nullable = false)
@@ -51,6 +52,7 @@ public class Customization {
 
     @Version
     @NotNull
+    @Builder.Default
     @Min(0)
     @Column(name = "version", nullable = false)
     private Long version = 0L;
@@ -62,6 +64,26 @@ public class Customization {
     @AssertTrue(message = "avatarCode and customAvatarAssetKey cannot both be set")
     public boolean isAvatarConfigurationValid() {
         return avatarCode == null || customAvatarAssetKey == null;
+    }
+
+    @Transient
+    @Builder.Default
+    private boolean newEntity = true;
+
+    @Override
+    public UUID getId() {
+        return playerId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity || playerId == null;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markPersisted() {
+        this.newEntity = false;
     }
 
     @PrePersist

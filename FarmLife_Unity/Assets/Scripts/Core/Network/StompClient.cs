@@ -238,6 +238,11 @@ namespace FarmLife.Core.Network
             }
         }
 
+        public void ClearSubscriptions()
+        {
+            topicHandlers.Clear();
+        }
+
         public void Disconnect()
         {
             isConnected = false;

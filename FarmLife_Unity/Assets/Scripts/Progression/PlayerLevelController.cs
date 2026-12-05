@@ -19,9 +19,9 @@ namespace FarmLife.Progression
             Wallet = wallet ?? new Wallet();
         }
 
-        public async Task LoadFromBackendAsync()
+        public async Task<bool> LoadFromBackendAsync()
         {
-            if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode) return;
+            if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode) return false;
 
             var profileTask = ApiClient.Instance.GetAsync<PlayerProfileResponse>(ApiEndpoints.PlayerProfile(AuthManager.PlayerId));
             var walletTask = ApiClient.Instance.GetAsync<WalletBalanceResponse>(ApiEndpoints.WalletMe);
@@ -29,6 +29,7 @@ namespace FarmLife.Progression
 
             await Task.WhenAll(profileTask, walletTask, customTask);
 
+            bool profileLoaded = false;
             if (profileTask.Result.IsSuccess && profileTask.Result.Data != null)
             {
                 var p = profileTask.Result.Data;
@@ -36,6 +37,7 @@ namespace FarmLife.Progression
                     ? customTask.Result.Data.AvatarCode
                     : Profile.AvatarCode;
                 Profile.SyncFromBackend(p.PlayerId, p.DisplayName, p.Level, p.Xp, p.TitleCode, avt);
+                profileLoaded = true;
             }
 
             if (walletTask.Result.IsSuccess && walletTask.Result.Data != null)
@@ -43,6 +45,8 @@ namespace FarmLife.Progression
                 var w = walletTask.Result.Data;
                 Wallet.SyncFromBackend(w.Gold, w.Gems);
             }
+
+            return profileLoaded;
         }
 
         public async void AddXp(long amount)

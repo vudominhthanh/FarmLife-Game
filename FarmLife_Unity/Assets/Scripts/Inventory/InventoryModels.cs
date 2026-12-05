@@ -253,19 +253,19 @@ namespace FarmLife.Inventory
             return total;
         }
 
-        public void SetSlot(int index, FarmItemStack stack)
+        public void SetSlot(int index, FarmItemStack stack, bool notify = true)
         {
             if (index >= 0 && index < slots.Count)
             {
                 slots[index] = stack ?? new FarmItemStack();
-                NotifyChanged();
+                if (notify) NotifyChanged();
             }
         }
 
-        public void ClearAll()
+        public void ClearAll(bool notify = true)
         {
             for (int i = 0; i < slots.Count; i++) slots[i].Clear();
-            NotifyChanged();
+            if (notify) NotifyChanged();
         }
 
         public void NotifyChanged() => OnChanged?.Invoke();

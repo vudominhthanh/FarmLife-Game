@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
@@ -123,7 +124,7 @@ public class PlaystyleServiceImpl implements PlaystyleService {
                 .aggregateType("PLAYSTYLE")
                 .aggregateId(playstyle.getPlayerId().toString())
                 .eventType(KafkaTopics.PLAYSTYLE_UPDATED)
-                .payload(objectMapper.valueToTree(event))
+                .payload(objectMapper.convertValue(event, new TypeReference<Map<String, Object>>() {}))
                 .status(OutboxStatus.PENDING)
                 .retryCount((short) 0)
                 .createdAt(Instant.now())

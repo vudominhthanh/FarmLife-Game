@@ -46,18 +46,21 @@ public class Player {
     private String displayName;
 
     @NotBlank
+    @Builder.Default
     @Size(max = 10)
     @Pattern(regexp = "^[a-zA-Z0-9_-]+$")
     @Column(name = "region", nullable = false, length = 10)
     private String region = "sea";
 
     @NotBlank
+    @Builder.Default
     @Size(max = 10)
     @Pattern(regexp = "^[a-zA-Z-]+$")
     @Column(name = "language", nullable = false, length = 10)
     private String language = "vi";
 
     @NotNull
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private PlayerStatus status = PlayerStatus.ACTIVE;

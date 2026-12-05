@@ -5,9 +5,11 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,7 +26,7 @@ import java.util.UUID;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class Playstyle {
+public class Playstyle implements Persistable<UUID> {
 
     @Id
     @Column(name = "player_id", nullable = false)
@@ -35,6 +37,7 @@ public class Playstyle {
     @JoinColumn(name = "player_id", nullable = false)
     private PlayerProfile profile;
 
+    @Builder.Default
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(
             name = "preferred_crop_codes",
@@ -42,6 +45,7 @@ public class Playstyle {
     )
     private String[] preferredCropCodes = new String[0];
 
+    @Builder.Default
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(
             name = "preferred_animal_codes",
@@ -54,15 +58,17 @@ public class Playstyle {
     private PlayerStyleTag playStyleTag;
 
     @NotNull
+    @Builder.Default
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "tags", nullable = false, columnDefinition = "jsonb")
-    private Map<String, Object> tags;
+    private Map<String, Object> tags = new HashMap<>();
 
     @Column(name = "ai_profiled_at")
     private Instant aiProfiledAt;
 
     @Version
     @NotNull
+    @Builder.Default
     @Min(0)
     @Column(name = "version", nullable = false)
     private Long version = 0L;
@@ -70,6 +76,26 @@ public class Playstyle {
     @NotNull
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Transient
+    @Builder.Default
+    private boolean newEntity = true;
+
+    @Override
+    public UUID getId() {
+        return playerId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity || playerId == null;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markPersisted() {
+        this.newEntity = false;
+    }
 
     @PrePersist
     @PreUpdate

@@ -30,9 +30,11 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -137,7 +139,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
     @Override
     @Transactional
     public void removeObject(UUID farmId, UUID objectId, UUID playerId) {
-        PlacedObject obj = placedObjectRepository.findById(objectId)
+        PlacedObject obj = placedObjectRepository.findByIdForUpdate(objectId)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Placed object not found: " + objectId));
 
         if (!obj.getFarm().getFarmId().equals(farmId)) {
@@ -177,24 +179,44 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
 
         Map<String, Object> meta = obj.getStateMetadata() != null ? new HashMap<>(obj.getStateMetadata()) : new HashMap<>();
         List<Map<String, Object>> items = extractItemsList(meta);
+        Map<String, Object> pending = meta.get("pendingDeposits") instanceof Map<?, ?> pm
+                ? new HashMap<>((Map<String, Object>) pm) : new HashMap<>();
         int maxCap = obj.getMaxCapacity() != null ? obj.getMaxCapacity() : 24;
 
         if (code.contains("silo")) {
             int currentQty = items.stream().mapToInt(m -> ((Number) m.getOrDefault("quantity", 0)).intValue()).sum();
-            if (currentQty + request.quantity() > maxCap) {
+            int pendingQty = pending.values().stream()
+                    .filter(v -> v instanceof Map<?, ?>)
+                    .mapToInt(v -> {
+                        Object qv = ((Map<?, ?>) v).get("quantity");
+                        return qv instanceof Number n ? n.intValue() : 0;
+                    })
+                    .sum();
+            if (currentQty + pendingQty + request.quantity() > maxCap) {
                 throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Silo đã đầy sức chứa (" + maxCap + ")");
             }
         } else {
-            boolean hasExisting = items.stream().anyMatch(m -> itemCode.equals(m.get("itemCode"))
-                    && ((Number) m.getOrDefault("quality", 100)).intValue() == quality);
-            if (!hasExisting && items.size() >= maxCap) {
+            Set<String> occupiedItemKeys = new HashSet<>();
+            for (Map<String, Object> m : items) {
+                Object ic = m.get("itemCode");
+                int q = ((Number) m.getOrDefault("quality", 100)).intValue();
+                if (ic != null) occupiedItemKeys.add(ic + ":" + q);
+            }
+            for (Object v : pending.values()) {
+                if (v instanceof Map<?, ?> pmEntry) {
+                    Object ic = pmEntry.get("itemCode");
+                    Object qv = pmEntry.get("quality");
+                    int q = qv instanceof Number n ? n.intValue() : 100;
+                    if (ic != null) occupiedItemKeys.add(ic + ":" + q);
+                }
+            }
+            String targetKey = itemCode + ":" + quality;
+            if (!occupiedItemKeys.contains(targetKey) && occupiedItemKeys.size() >= maxCap) {
                 throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Rương/Kho đã đầy ô chứa (" + maxCap + ")");
             }
         }
 
         UUID reservationId = UUID.randomUUID();
-        Map<String, Object> pending = meta.get("pendingDeposits") instanceof Map<?, ?> pm
-                ? new HashMap<>((Map<String, Object>) pm) : new HashMap<>();
         Map<String, Object> depositEntry = new HashMap<>();
         depositEntry.put("itemCode", itemCode);
         depositEntry.put("quantity", request.quantity());
@@ -301,7 +323,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
     @SuppressWarnings("unchecked")
     public void handleContainerReservationResolved(ReservationResolvedEvent event) {
         if (event.refId() == null) return;
-        Optional<PlacedObject> opt = placedObjectRepository.findById(event.refId());
+        Optional<PlacedObject> opt = placedObjectRepository.findByIdForUpdate(event.refId());
         if (opt.isEmpty()) return;
 
         PlacedObject obj = opt.get();
@@ -309,14 +331,19 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
         Map<String, Object> pending = meta.get("pendingDeposits") instanceof Map<?, ?> pm
                 ? new HashMap<>((Map<String, Object>) pm) : new HashMap<>();
         Object rawEntry = pending.remove(event.reservationId().toString());
+        if (rawEntry == null) {
+            log.debug("Ignoring reservation {} for container {} (not pending)", event.reservationId(), event.refId());
+            return;
+        }
         meta.put("pendingDeposits", pending);
 
         if (event.success() && event.items() != null) {
             List<Map<String, Object>> items = extractItemsList(meta);
+            int maxCap = obj.getMaxCapacity() != null ? obj.getMaxCapacity() : 24;
             Integer requestedSlot = rawEntry instanceof Map<?, ?> rm && rm.get("slotIndex") instanceof Number n
                     ? n.intValue() : null;
             for (ItemQuantity iq : event.items()) {
-                mergeItemIntoContainer(items, iq.itemCode(), iq.quantity(), iq.quality(), requestedSlot);
+                mergeItemIntoContainer(items, iq.itemCode(), iq.quantity(), iq.quality(), requestedSlot, maxCap);
             }
             meta.put("items", items);
         }
@@ -326,7 +353,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
     }
 
     private PlacedObject getValidatedContainer(UUID farmId, UUID objectId, UUID playerId) {
-        PlacedObject obj = placedObjectRepository.findById(objectId)
+        PlacedObject obj = placedObjectRepository.findByIdForUpdate(objectId)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Placed object not found: " + objectId));
         if (!obj.getFarm().getFarmId().equals(farmId)) {
             throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Object does not belong to farm: " + farmId);
@@ -350,7 +377,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
         return result;
     }
 
-    private void mergeItemIntoContainer(List<Map<String, Object>> items, String itemCode, int qty, short quality, Integer preferredSlot) {
+    private void mergeItemIntoContainer(List<Map<String, Object>> items, String itemCode, int qty, short quality, Integer preferredSlot, int maxCap) {
         for (Map<String, Object> m : items) {
             if (itemCode.equals(m.get("itemCode")) && ((Number) m.getOrDefault("quality", 100)).intValue() == quality) {
                 int current = ((Number) m.getOrDefault("quantity", 0)).intValue();
@@ -358,7 +385,25 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
                 return;
             }
         }
-        int nextSlot = preferredSlot != null && preferredSlot >= 0 ? preferredSlot : items.size();
+        Set<Integer> usedSlots = new HashSet<>();
+        for (Map<String, Object> m : items) {
+            if (m.get("slotIndex") instanceof Number n) {
+                usedSlots.add(n.intValue());
+            }
+        }
+        int nextSlot = -1;
+        if (preferredSlot != null && preferredSlot >= 0 && !usedSlots.contains(preferredSlot)) {
+            nextSlot = preferredSlot;
+        } else {
+            for (int i = 0; i < Math.max(maxCap, items.size() + 16); i++) {
+                if (!usedSlots.contains(i)) {
+                    nextSlot = i;
+                    break;
+                }
+            }
+        }
+        if (nextSlot < 0) nextSlot = items.size();
+
         Map<String, Object> newEntry = new HashMap<>();
         newEntry.put("slotIndex", nextSlot);
         newEntry.put("itemCode", itemCode);

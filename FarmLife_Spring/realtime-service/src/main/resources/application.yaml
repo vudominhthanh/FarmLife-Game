@@ -5,9 +5,16 @@ spring:
   application:
     name: realtime-service
   config:
-    import: "file:./.env[.properties]"
+    import: "optional:file:./.env[.properties]"
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:localhost}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}}
     consumer:
       group-id: realtime-service-ws-group
       auto-offset-reset: latest
@@ -21,10 +28,14 @@ spring:
 
 farmlife:
   jwt:
-    secret: ${JWT_SECRET}
+    secret: ${JWT_SECRET:FarmLifeSuperSecretKeyForJwtSigningMustBeAtLeast256BitsLong2026!}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

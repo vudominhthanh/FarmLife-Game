@@ -1,13 +1,15 @@
 package identity_service.entity;
 
-import tools.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -17,7 +19,7 @@ import java.util.UUID;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PlayerSetting {
+public class PlayerSetting implements Persistable<UUID> {
 
     @Id
     @Column(name = "player_id", nullable = false)
@@ -29,35 +31,41 @@ public class PlayerSetting {
     private PlayerProfile profile;
 
     @NotBlank
+    @Builder.Default
     @Size(max = 10)
     @Pattern(regexp = "^[a-zA-Z-]+$")
     @Column(name = "language", nullable = false, length = 10)
     private String language = "vi";
 
     @NotNull
+    @Builder.Default
     @Min(0)
     @Max(100)
     @Column(name = "music_volume", nullable = false)
     private Short musicVolume = 80;
 
     @NotNull
+    @Builder.Default
     @Min(0)
     @Max(100)
     @Column(name = "sfx_volume", nullable = false)
     private Short sfxVolume = 100;
 
     @NotNull
+    @Builder.Default
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "notifications", nullable = false, columnDefinition = "jsonb")
-    private JsonNode notifications;
+    private Map<String, Object> notifications = new HashMap<>(Map.of("quest", true, "social", true, "market", true));
 
     @NotNull
+    @Builder.Default
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "privacy", nullable = false, columnDefinition = "jsonb")
-    private JsonNode privacy;
+    private Map<String, Object> privacy = new HashMap<>(Map.of("show_online", true, "allow_gift", true));
 
     @Version
     @NotNull
+    @Builder.Default
     @Min(0)
     @Column(name = "version", nullable = false)
     private Long version = 0L;
@@ -65,6 +73,26 @@ public class PlayerSetting {
     @NotNull
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Transient
+    @Builder.Default
+    private boolean newEntity = true;
+
+    @Override
+    public UUID getId() {
+        return playerId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity || playerId == null;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markPersisted() {
+        this.newEntity = false;
+    }
 
     @PrePersist
     @PreUpdate

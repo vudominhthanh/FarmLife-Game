@@ -87,6 +87,21 @@ namespace FarmLife.Editor
             Debug.Log("[FarmLife PreserveUI] Da to chuc 116 CropPlot trong GameObject 'FarmPlots' (44 o vuon trai + 72 o vuon phai).");
         }
 
+        [MenuItem("FarmLife/Setup Day-Night Screen Overlay")]
+        public static void SetupDayNightOverlayMenu()
+        {
+            var active = SceneManager.GetActiveScene();
+            if (active.name != "Home" && System.IO.File.Exists(HomeScenePath))
+            {
+                active = EditorSceneManager.OpenScene(HomeScenePath, OpenSceneMode.Single);
+            }
+            WireDayNightLightingNonDestructive();
+            EditorSceneManager.MarkSceneDirty(active);
+            EditorSceneManager.SaveScene(active);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FarmLife PreserveUI] Da gan DayNightCanvas (ScreenSpaceOverlay SortOrder=-10) cho hieu ung ngay/dem.");
+        }
+
         [MenuItem("FarmLife/Audit Active Scene Wiring (Read-Only)")]
         public static void AuditActiveSceneReadOnly()
         {
@@ -283,6 +298,44 @@ namespace FarmLife.Editor
             WireWorldInteractablesNonDestructive();
             WireQuickBarAndPromptNonDestructive();
             OrganizeFarmPlotsOutsideGridNonDestructive();
+            WireDayNightLightingNonDestructive();
+        }
+
+        private static void WireDayNightLightingNonDestructive()
+        {
+            var dnGo = FindInactive("DayNightCanvas");
+            if (dnGo == null)
+            {
+                dnGo = new GameObject("DayNightCanvas");
+            }
+            dnGo.SetActive(true);
+
+            var canvas = EnsureComponent<Canvas>(dnGo);
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -10;
+
+            var raycaster = dnGo.GetComponent<GraphicRaycaster>();
+            if (raycaster != null) Object.DestroyImmediate(raycaster);
+
+            var tintTf = dnGo.transform.Find("TintOverlay");
+            GameObject tintGo = tintTf != null ? tintTf.gameObject : new GameObject("TintOverlay", typeof(RectTransform));
+            tintGo.transform.SetParent(dnGo.transform, false);
+            tintGo.SetActive(true);
+
+            var rt = EnsureComponent<RectTransform>(tintGo);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var tintImg = EnsureComponent<Image>(tintGo);
+            tintImg.color = new Color(1f, 1f, 1f, 0f);
+            tintImg.raycastTarget = false;
+
+            var dnComp = EnsureComponent<DayNightLighting>(dnGo);
+            var dnSo = new SerializedObject(dnComp);
+            SetRef(dnSo, "overlayGraphic", tintImg);
+            dnSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>

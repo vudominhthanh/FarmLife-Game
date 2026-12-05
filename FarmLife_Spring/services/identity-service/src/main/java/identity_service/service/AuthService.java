@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.InetAddress;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.*;
 
@@ -87,58 +88,70 @@ public class AuthService {
 
         UUID playerId = player.getPlayerId();
 
-        // 3. Lưu identity.player_profiles
+        // 3. Lưu identity.player_profiles (@MapsId suy diễn player_id từ player)
         PlayerProfile profile = PlayerProfile.builder()
-                .playerId(playerId)
+                .player(player)
                 .level(1)
                 .xp(0L)
                 .titleCode("newbie_farmer")
                 .bio("Nông dân mới tại FarmLife!")
                 .build();
-        playerProfileRepository.save(profile);
+        profile = playerProfileRepository.save(profile);
 
         // 4. Lưu identity.customizations
         Customization customization = Customization.builder()
-                .playerId(playerId)
+                .profile(profile)
                 .avatarCode("avatar_default_01")
                 .frameCode("frame_wood_basic")
                 .farmThemeCode("theme_spring_meadow")
                 .uiPalette("cozy_warm")
                 .build();
-        customizationRepository.save(customization);
+        customization = customizationRepository.save(customization);
 
         // 5. Lưu identity.playstyles
         Playstyle playstyle = Playstyle.builder()
-                .playerId(playerId)
+                .profile(profile)
                 .playStyleTag(PlayerStyleTag.CASUAL)
                 .tags(new HashMap<>(Map.of("currentEnergy", 100.0)))
                 .build();
-        playstyleRepository.save(playstyle);
+        playstyle = playstyleRepository.save(playstyle);
 
         playerSettingRepository.save(PlayerSetting.builder()
-                .playerId(playerId)
+                .profile(profile)
                 .language(language)
+                .notifications(new HashMap<>(Map.of(
+                        "quest", true,
+                        "social", true,
+                        "market", true
+                )))
+                .privacy(new HashMap<>(Map.of(
+                        "show_online", true,
+                        "allow_gift", true
+                )))
                 .build());
         playerStatRepository.save(PlayerStat.builder()
-                .playerId(playerId)
-                .lastActiveAt(OffsetDateTime.now().toInstant())
+                .profile(profile)
+                .lastActiveAt(Instant.now())
                 .build());
 
+        Instant now = Instant.now();
         Map<String, Object> eventPayload = new HashMap<>();
+        eventPayload.put("eventId", UUID.randomUUID().toString());
         eventPayload.put("playerId", playerId.toString());
         eventPayload.put("accountId", account.getAccountId().toString());
         eventPayload.put("username", account.getUsername());
         eventPayload.put("displayName", player.getDisplayName());
         eventPayload.put("region", player.getRegion());
         eventPayload.put("language", player.getLanguage());
-        eventPayload.put("playStyleTag", playstyle.getPlayStyleTag());
-        eventPayload.put("createdAt", player.getCreatedAt().toString());
+        eventPayload.put("playStyleTag", playstyle.getPlayStyleTag() != null ? playstyle.getPlayStyleTag().name() : null);
+        eventPayload.put("createdAt", (player.getCreatedAt() != null ? player.getCreatedAt() : now).toString());
+        eventPayload.put("occurredAt", now.toString());
 
         OutboxEvent outboxEvent = OutboxEvent.builder()
                 .aggregateType("PLAYER")
                 .aggregateId(playerId.toString())
                 .eventType(TOPIC_PLAYER_CREATED)
-                .payload(objectMapper.valueToTree(eventPayload))
+                .payload(eventPayload)
                 .status(OutboxStatus.PENDING)
                 .build();
         outboxEventRepository.save(outboxEvent);
@@ -199,16 +212,10 @@ public class AuthService {
         player.setLastLoginAt(OffsetDateTime.now().toInstant());
         playerRepository.save(player);
 
-        UUID playerId = player.getPlayerId();
-        PlayerProfile profile = playerProfileRepository.findById(playerId)
-                .orElseGet(() -> playerProfileRepository.save(PlayerProfile.builder().playerId(playerId).build()));
-        Customization customization = customizationRepository.findById(playerId)
-                .orElseGet(() -> customizationRepository.save(Customization.builder().playerId(playerId).build()));
-        Playstyle playstyle = playstyleRepository.findById(playerId)
-                .orElseGet(() -> playstyleRepository.save(Playstyle.builder().playerId(playerId).build()));
+        PlayerBundle bundle = ensurePlayerSubEntities(player);
 
         return createSessionAndBuildResponse(
-                account, player, profile, customization, playstyle,
+                account, player, bundle.profile(), bundle.customization(), bundle.playstyle(),
                 request.deviceId(), request.platform(), clientIp, userAgent
         );
     }
@@ -228,19 +235,41 @@ public class AuthService {
 
         Player player = existing.getPlayer();
         Account account = player.getAccount();
-        UUID playerId = player.getPlayerId();
-        PlayerProfile profile = playerProfileRepository.findById(playerId)
-                .orElseGet(() -> playerProfileRepository.save(PlayerProfile.builder().playerId(playerId).build()));
-        Customization customization = customizationRepository.findById(playerId)
-                .orElseGet(() -> customizationRepository.save(Customization.builder().playerId(playerId).build()));
-        Playstyle playstyle = playstyleRepository.findById(playerId)
-                .orElseGet(() -> playstyleRepository.save(Playstyle.builder().playerId(playerId).build()));
+        PlayerBundle bundle = ensurePlayerSubEntities(player);
 
         return createSessionAndBuildResponse(
-                account, player, profile, customization, playstyle,
+                account, player, bundle.profile(), bundle.customization(), bundle.playstyle(),
                 existing.getDeviceId(), "pc", clientIp, userAgent
         );
     }
+
+    private PlayerBundle ensurePlayerSubEntities(Player player) {
+        UUID playerId = player.getPlayerId();
+        PlayerProfile profile = playerProfileRepository.findById(playerId)
+                .orElseGet(() -> playerProfileRepository.save(PlayerProfile.builder()
+                        .player(player)
+                        .level(1)
+                        .xp(0L)
+                        .titleCode("newbie_farmer")
+                        .build()));
+        Customization customization = customizationRepository.findById(playerId)
+                .orElseGet(() -> customizationRepository.save(Customization.builder()
+                        .profile(profile)
+                        .avatarCode("avatar_default_01")
+                        .frameCode("frame_wood_basic")
+                        .farmThemeCode("theme_spring_meadow")
+                        .uiPalette("cozy_warm")
+                        .build()));
+        Playstyle playstyle = playstyleRepository.findById(playerId)
+                .orElseGet(() -> playstyleRepository.save(Playstyle.builder()
+                        .profile(profile)
+                        .playStyleTag(PlayerStyleTag.CASUAL)
+                        .tags(new HashMap<>(Map.of("currentEnergy", 100.0)))
+                        .build()));
+        return new PlayerBundle(profile, customization, playstyle);
+    }
+
+    private record PlayerBundle(PlayerProfile profile, Customization customization, Playstyle playstyle) {}
 
     @Transactional
     public void logout(UUID playerId, String authorization) {

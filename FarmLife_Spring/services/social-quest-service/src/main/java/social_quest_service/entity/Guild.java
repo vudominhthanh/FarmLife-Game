@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +32,7 @@ public class Guild {
     @NotNull @Positive
     private Integer level = 1;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "max_members", nullable = false, columnDefinition = "smallint")
     @NotNull @Positive
     private Integer maxMembers = 50;

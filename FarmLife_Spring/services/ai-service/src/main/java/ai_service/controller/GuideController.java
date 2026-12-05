@@ -1,14 +1,17 @@
 package ai_service.controller;
 
+import ai_service.dto.AskGuideRequest;
+import ai_service.dto.AskGuideResponse;
+import ai_service.dto.RagStatusResponse;
+import ai_service.dto.ReindexResponse;
+import ai_service.service.RagIngestionService;
+import ai_service.service.RagKnowledgeService;
 import commonlib.idempotency.Idempotent;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import ai_service.dto.AskGuideRequest;
-import ai_service.dto.AskGuideResponse;
-import ai_service.service.RagKnowledgeService;
 
 import java.util.UUID;
 
@@ -18,6 +21,7 @@ import java.util.UUID;
 public class GuideController {
 
     private final RagKnowledgeService ragKnowledgeService;
+    private final RagIngestionService ragIngestionService;
 
     @PostMapping("/ask")
     @Idempotent
@@ -27,5 +31,15 @@ public class GuideController {
     ) {
         UUID playerId = UUID.fromString(principal);
         return ResponseEntity.ok(ragKnowledgeService.askGuide(playerId, request));
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<RagStatusResponse> getRagStatus() {
+        return ResponseEntity.ok(ragIngestionService.getStatus());
+    }
+
+    @PostMapping("/reindex")
+    public ResponseEntity<ReindexResponse> reindexKnowledgeBase() {
+        return ResponseEntity.ok(ragIngestionService.reindexAll());
     }
 }

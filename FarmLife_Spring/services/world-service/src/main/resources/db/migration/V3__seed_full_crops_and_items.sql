@@ -1,0 +1,242 @@
+-- ============================================================================
+-- FarmLife V6.1 · Full 37 Crops & Flowers Catalog + 6 Stages & Seasons (V3)
+-- Sliced from Assets/Sprites/full version/full version/farming/crops_all.png
+-- ============================================================================
+
+INSERT INTO world.crops_catalog (
+    crop_code, seed_item_code, harvest_item_code, name,
+    stage_durations, regrow_sec, min_yield, max_yield,
+    allowed_seasons, sprite_asset_keys, is_active
+) VALUES
+    ('crop_carrot', 'seed_carrot', 'crop_carrot', 'Cà rốt tươi',
+     ARRAY[12, 16, 20, 24, 28, 30], NULL, 2, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/carrot/v1/spring_stage0.webp', 'crops/carrot/v1/spring_stage1.webp', 'crops/carrot/v1/spring_stage2.webp', 'crops/carrot/v1/spring_stage3.webp', 'crops/carrot/v1/spring_stage4.webp', 'crops/carrot/v1/spring_stage5.webp', 'crops/carrot/v1/summer_stage0.webp', 'crops/carrot/v1/summer_stage1.webp', 'crops/carrot/v1/summer_stage2.webp', 'crops/carrot/v1/summer_stage3.webp', 'crops/carrot/v1/summer_stage4.webp', 'crops/carrot/v1/summer_stage5.webp', 'crops/carrot/v1/autumn_stage0.webp', 'crops/carrot/v1/autumn_stage1.webp', 'crops/carrot/v1/autumn_stage2.webp', 'crops/carrot/v1/autumn_stage3.webp', 'crops/carrot/v1/autumn_stage4.webp', 'crops/carrot/v1/autumn_stage5.webp', 'crops/carrot/v1/winter_stage0.webp', 'crops/carrot/v1/winter_stage1.webp', 'crops/carrot/v1/winter_stage2.webp', 'crops/carrot/v1/winter_stage3.webp', 'crops/carrot/v1/winter_stage4.webp', 'crops/carrot/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_tomato', 'seed_tomato', 'crop_tomato', 'Cà chua chín',
+     ARRAY[12, 18, 22, 26, 30, 35], 90, 2, 4,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tomato/v1/spring_stage0.webp', 'crops/tomato/v1/spring_stage1.webp', 'crops/tomato/v1/spring_stage2.webp', 'crops/tomato/v1/spring_stage3.webp', 'crops/tomato/v1/spring_stage4.webp', 'crops/tomato/v1/spring_stage5.webp', 'crops/tomato/v1/summer_stage0.webp', 'crops/tomato/v1/summer_stage1.webp', 'crops/tomato/v1/summer_stage2.webp', 'crops/tomato/v1/summer_stage3.webp', 'crops/tomato/v1/summer_stage4.webp', 'crops/tomato/v1/summer_stage5.webp', 'crops/tomato/v1/autumn_stage0.webp', 'crops/tomato/v1/autumn_stage1.webp', 'crops/tomato/v1/autumn_stage2.webp', 'crops/tomato/v1/autumn_stage3.webp', 'crops/tomato/v1/autumn_stage4.webp', 'crops/tomato/v1/autumn_stage5.webp', 'crops/tomato/v1/winter_stage0.webp', 'crops/tomato/v1/winter_stage1.webp', 'crops/tomato/v1/winter_stage2.webp', 'crops/tomato/v1/winter_stage3.webp', 'crops/tomato/v1/winter_stage4.webp', 'crops/tomato/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_strawberry', 'seed_strawberry', 'crop_strawberry', 'Dâu tây mọng',
+     ARRAY[15, 20, 25, 30, 35, 45], 120, 2, 4,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/strawberry/v1/spring_stage0.webp', 'crops/strawberry/v1/spring_stage1.webp', 'crops/strawberry/v1/spring_stage2.webp', 'crops/strawberry/v1/spring_stage3.webp', 'crops/strawberry/v1/spring_stage4.webp', 'crops/strawberry/v1/spring_stage5.webp', 'crops/strawberry/v1/summer_stage0.webp', 'crops/strawberry/v1/summer_stage1.webp', 'crops/strawberry/v1/summer_stage2.webp', 'crops/strawberry/v1/summer_stage3.webp', 'crops/strawberry/v1/summer_stage4.webp', 'crops/strawberry/v1/summer_stage5.webp', 'crops/strawberry/v1/autumn_stage0.webp', 'crops/strawberry/v1/autumn_stage1.webp', 'crops/strawberry/v1/autumn_stage2.webp', 'crops/strawberry/v1/autumn_stage3.webp', 'crops/strawberry/v1/autumn_stage4.webp', 'crops/strawberry/v1/autumn_stage5.webp', 'crops/strawberry/v1/winter_stage0.webp', 'crops/strawberry/v1/winter_stage1.webp', 'crops/strawberry/v1/winter_stage2.webp', 'crops/strawberry/v1/winter_stage3.webp', 'crops/strawberry/v1/winter_stage4.webp', 'crops/strawberry/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_pumpkin', 'seed_pumpkin', 'crop_pumpkin', 'Bí ngô khổng lồ',
+     ARRAY[15, 22, 28, 32, 38, 45], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/pumpkin/v1/spring_stage0.webp', 'crops/pumpkin/v1/spring_stage1.webp', 'crops/pumpkin/v1/spring_stage2.webp', 'crops/pumpkin/v1/spring_stage3.webp', 'crops/pumpkin/v1/spring_stage4.webp', 'crops/pumpkin/v1/spring_stage5.webp', 'crops/pumpkin/v1/summer_stage0.webp', 'crops/pumpkin/v1/summer_stage1.webp', 'crops/pumpkin/v1/summer_stage2.webp', 'crops/pumpkin/v1/summer_stage3.webp', 'crops/pumpkin/v1/summer_stage4.webp', 'crops/pumpkin/v1/summer_stage5.webp', 'crops/pumpkin/v1/autumn_stage0.webp', 'crops/pumpkin/v1/autumn_stage1.webp', 'crops/pumpkin/v1/autumn_stage2.webp', 'crops/pumpkin/v1/autumn_stage3.webp', 'crops/pumpkin/v1/autumn_stage4.webp', 'crops/pumpkin/v1/autumn_stage5.webp', 'crops/pumpkin/v1/winter_stage0.webp', 'crops/pumpkin/v1/winter_stage1.webp', 'crops/pumpkin/v1/winter_stage2.webp', 'crops/pumpkin/v1/winter_stage3.webp', 'crops/pumpkin/v1/winter_stage4.webp', 'crops/pumpkin/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_corn', 'seed_corn', 'crop_corn', 'Bắp ngô ngọt',
+     ARRAY[12, 16, 22, 28, 32, 40], 90, 2, 4,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/corn/v1/spring_stage0.webp', 'crops/corn/v1/spring_stage1.webp', 'crops/corn/v1/spring_stage2.webp', 'crops/corn/v1/spring_stage3.webp', 'crops/corn/v1/spring_stage4.webp', 'crops/corn/v1/spring_stage5.webp', 'crops/corn/v1/summer_stage0.webp', 'crops/corn/v1/summer_stage1.webp', 'crops/corn/v1/summer_stage2.webp', 'crops/corn/v1/summer_stage3.webp', 'crops/corn/v1/summer_stage4.webp', 'crops/corn/v1/summer_stage5.webp', 'crops/corn/v1/autumn_stage0.webp', 'crops/corn/v1/autumn_stage1.webp', 'crops/corn/v1/autumn_stage2.webp', 'crops/corn/v1/autumn_stage3.webp', 'crops/corn/v1/autumn_stage4.webp', 'crops/corn/v1/autumn_stage5.webp', 'crops/corn/v1/winter_stage0.webp', 'crops/corn/v1/winter_stage1.webp', 'crops/corn/v1/winter_stage2.webp', 'crops/corn/v1/winter_stage3.webp', 'crops/corn/v1/winter_stage4.webp', 'crops/corn/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_potato', 'seed_potato', 'crop_potato', 'Khoai tây nâu',
+     ARRAY[12, 16, 20, 24, 28, 32], NULL, 2, 4,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/potato/v1/spring_stage0.webp', 'crops/potato/v1/spring_stage1.webp', 'crops/potato/v1/spring_stage2.webp', 'crops/potato/v1/spring_stage3.webp', 'crops/potato/v1/spring_stage4.webp', 'crops/potato/v1/spring_stage5.webp', 'crops/potato/v1/summer_stage0.webp', 'crops/potato/v1/summer_stage1.webp', 'crops/potato/v1/summer_stage2.webp', 'crops/potato/v1/summer_stage3.webp', 'crops/potato/v1/summer_stage4.webp', 'crops/potato/v1/summer_stage5.webp', 'crops/potato/v1/autumn_stage0.webp', 'crops/potato/v1/autumn_stage1.webp', 'crops/potato/v1/autumn_stage2.webp', 'crops/potato/v1/autumn_stage3.webp', 'crops/potato/v1/autumn_stage4.webp', 'crops/potato/v1/autumn_stage5.webp', 'crops/potato/v1/winter_stage0.webp', 'crops/potato/v1/winter_stage1.webp', 'crops/potato/v1/winter_stage2.webp', 'crops/potato/v1/winter_stage3.webp', 'crops/potato/v1/winter_stage4.webp', 'crops/potato/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_watermelon', 'seed_watermelon', 'crop_watermelon', 'Dưa hấu ngọt',
+     ARRAY[18, 24, 30, 36, 42, 50], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/watermelon/v1/spring_stage0.webp', 'crops/watermelon/v1/spring_stage1.webp', 'crops/watermelon/v1/spring_stage2.webp', 'crops/watermelon/v1/spring_stage3.webp', 'crops/watermelon/v1/spring_stage4.webp', 'crops/watermelon/v1/spring_stage5.webp', 'crops/watermelon/v1/summer_stage0.webp', 'crops/watermelon/v1/summer_stage1.webp', 'crops/watermelon/v1/summer_stage2.webp', 'crops/watermelon/v1/summer_stage3.webp', 'crops/watermelon/v1/summer_stage4.webp', 'crops/watermelon/v1/summer_stage5.webp', 'crops/watermelon/v1/autumn_stage0.webp', 'crops/watermelon/v1/autumn_stage1.webp', 'crops/watermelon/v1/autumn_stage2.webp', 'crops/watermelon/v1/autumn_stage3.webp', 'crops/watermelon/v1/autumn_stage4.webp', 'crops/watermelon/v1/autumn_stage5.webp', 'crops/watermelon/v1/winter_stage0.webp', 'crops/watermelon/v1/winter_stage1.webp', 'crops/watermelon/v1/winter_stage2.webp', 'crops/watermelon/v1/winter_stage3.webp', 'crops/watermelon/v1/winter_stage4.webp', 'crops/watermelon/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_radish', 'seed_radish', 'crop_radish', 'Củ cải đỏ',
+     ARRAY[10, 14, 18, 22, 26, 30], NULL, 2, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/radish/v1/spring_stage0.webp', 'crops/radish/v1/spring_stage1.webp', 'crops/radish/v1/spring_stage2.webp', 'crops/radish/v1/spring_stage3.webp', 'crops/radish/v1/spring_stage4.webp', 'crops/radish/v1/spring_stage5.webp', 'crops/radish/v1/summer_stage0.webp', 'crops/radish/v1/summer_stage1.webp', 'crops/radish/v1/summer_stage2.webp', 'crops/radish/v1/summer_stage3.webp', 'crops/radish/v1/summer_stage4.webp', 'crops/radish/v1/summer_stage5.webp', 'crops/radish/v1/autumn_stage0.webp', 'crops/radish/v1/autumn_stage1.webp', 'crops/radish/v1/autumn_stage2.webp', 'crops/radish/v1/autumn_stage3.webp', 'crops/radish/v1/autumn_stage4.webp', 'crops/radish/v1/autumn_stage5.webp', 'crops/radish/v1/winter_stage0.webp', 'crops/radish/v1/winter_stage1.webp', 'crops/radish/v1/winter_stage2.webp', 'crops/radish/v1/winter_stage3.webp', 'crops/radish/v1/winter_stage4.webp', 'crops/radish/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_cabbage', 'seed_cabbage', 'crop_cabbage', 'Bắp cải xanh',
+     ARRAY[14, 18, 24, 28, 34, 40], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/cabbage/v1/spring_stage0.webp', 'crops/cabbage/v1/spring_stage1.webp', 'crops/cabbage/v1/spring_stage2.webp', 'crops/cabbage/v1/spring_stage3.webp', 'crops/cabbage/v1/spring_stage4.webp', 'crops/cabbage/v1/spring_stage5.webp', 'crops/cabbage/v1/summer_stage0.webp', 'crops/cabbage/v1/summer_stage1.webp', 'crops/cabbage/v1/summer_stage2.webp', 'crops/cabbage/v1/summer_stage3.webp', 'crops/cabbage/v1/summer_stage4.webp', 'crops/cabbage/v1/summer_stage5.webp', 'crops/cabbage/v1/autumn_stage0.webp', 'crops/cabbage/v1/autumn_stage1.webp', 'crops/cabbage/v1/autumn_stage2.webp', 'crops/cabbage/v1/autumn_stage3.webp', 'crops/cabbage/v1/autumn_stage4.webp', 'crops/cabbage/v1/autumn_stage5.webp', 'crops/cabbage/v1/winter_stage0.webp', 'crops/cabbage/v1/winter_stage1.webp', 'crops/cabbage/v1/winter_stage2.webp', 'crops/cabbage/v1/winter_stage3.webp', 'crops/cabbage/v1/winter_stage4.webp', 'crops/cabbage/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_wheat', 'seed_wheat', 'crop_wheat', 'Lúa mì vàng',
+     ARRAY[10, 12, 15, 18, 22, 25], NULL, 2, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/wheat/v1/spring_stage0.webp', 'crops/wheat/v1/spring_stage1.webp', 'crops/wheat/v1/spring_stage2.webp', 'crops/wheat/v1/spring_stage3.webp', 'crops/wheat/v1/spring_stage4.webp', 'crops/wheat/v1/spring_stage5.webp', 'crops/wheat/v1/summer_stage0.webp', 'crops/wheat/v1/summer_stage1.webp', 'crops/wheat/v1/summer_stage2.webp', 'crops/wheat/v1/summer_stage3.webp', 'crops/wheat/v1/summer_stage4.webp', 'crops/wheat/v1/summer_stage5.webp', 'crops/wheat/v1/autumn_stage0.webp', 'crops/wheat/v1/autumn_stage1.webp', 'crops/wheat/v1/autumn_stage2.webp', 'crops/wheat/v1/autumn_stage3.webp', 'crops/wheat/v1/autumn_stage4.webp', 'crops/wheat/v1/autumn_stage5.webp', 'crops/wheat/v1/winter_stage0.webp', 'crops/wheat/v1/winter_stage1.webp', 'crops/wheat/v1/winter_stage2.webp', 'crops/wheat/v1/winter_stage3.webp', 'crops/wheat/v1/winter_stage4.webp', 'crops/wheat/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_eggplant', 'seed_eggplant', 'crop_eggplant', 'Cà tím tươi',
+     ARRAY[15, 20, 25, 30, 35, 40], 100, 2, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/eggplant/v1/spring_stage0.webp', 'crops/eggplant/v1/spring_stage1.webp', 'crops/eggplant/v1/spring_stage2.webp', 'crops/eggplant/v1/spring_stage3.webp', 'crops/eggplant/v1/spring_stage4.webp', 'crops/eggplant/v1/spring_stage5.webp', 'crops/eggplant/v1/summer_stage0.webp', 'crops/eggplant/v1/summer_stage1.webp', 'crops/eggplant/v1/summer_stage2.webp', 'crops/eggplant/v1/summer_stage3.webp', 'crops/eggplant/v1/summer_stage4.webp', 'crops/eggplant/v1/summer_stage5.webp', 'crops/eggplant/v1/autumn_stage0.webp', 'crops/eggplant/v1/autumn_stage1.webp', 'crops/eggplant/v1/autumn_stage2.webp', 'crops/eggplant/v1/autumn_stage3.webp', 'crops/eggplant/v1/autumn_stage4.webp', 'crops/eggplant/v1/autumn_stage5.webp', 'crops/eggplant/v1/winter_stage0.webp', 'crops/eggplant/v1/winter_stage1.webp', 'crops/eggplant/v1/winter_stage2.webp', 'crops/eggplant/v1/winter_stage3.webp', 'crops/eggplant/v1/winter_stage4.webp', 'crops/eggplant/v1/winter_stage5.webp'],
+     TRUE),
+
+    ('crop_tulip_red', 'seed_tulip_red', 'crop_tulip_red', 'Hoa Tulip Đỏ',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_red/v1/spring_stage0.webp', 'crops/tulip_red/v1/spring_stage1.webp', 'crops/tulip_red/v1/spring_stage2.webp', 'crops/tulip_red/v1/spring_stage3.webp', 'crops/tulip_red/v1/spring_stage4.webp', 'crops/tulip_red/v1/summer_stage0.webp', 'crops/tulip_red/v1/summer_stage1.webp', 'crops/tulip_red/v1/summer_stage2.webp', 'crops/tulip_red/v1/summer_stage3.webp', 'crops/tulip_red/v1/summer_stage4.webp', 'crops/tulip_red/v1/autumn_stage0.webp', 'crops/tulip_red/v1/autumn_stage1.webp', 'crops/tulip_red/v1/autumn_stage2.webp', 'crops/tulip_red/v1/autumn_stage3.webp', 'crops/tulip_red/v1/autumn_stage4.webp', 'crops/tulip_red/v1/winter_stage0.webp', 'crops/tulip_red/v1/winter_stage1.webp', 'crops/tulip_red/v1/winter_stage2.webp', 'crops/tulip_red/v1/winter_stage3.webp', 'crops/tulip_red/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_orange', 'seed_tulip_orange', 'crop_tulip_orange', 'Hoa Tulip Cam',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_orange/v1/spring_stage0.webp', 'crops/tulip_orange/v1/spring_stage1.webp', 'crops/tulip_orange/v1/spring_stage2.webp', 'crops/tulip_orange/v1/spring_stage3.webp', 'crops/tulip_orange/v1/spring_stage4.webp', 'crops/tulip_orange/v1/summer_stage0.webp', 'crops/tulip_orange/v1/summer_stage1.webp', 'crops/tulip_orange/v1/summer_stage2.webp', 'crops/tulip_orange/v1/summer_stage3.webp', 'crops/tulip_orange/v1/summer_stage4.webp', 'crops/tulip_orange/v1/autumn_stage0.webp', 'crops/tulip_orange/v1/autumn_stage1.webp', 'crops/tulip_orange/v1/autumn_stage2.webp', 'crops/tulip_orange/v1/autumn_stage3.webp', 'crops/tulip_orange/v1/autumn_stage4.webp', 'crops/tulip_orange/v1/winter_stage0.webp', 'crops/tulip_orange/v1/winter_stage1.webp', 'crops/tulip_orange/v1/winter_stage2.webp', 'crops/tulip_orange/v1/winter_stage3.webp', 'crops/tulip_orange/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_yellow', 'seed_tulip_yellow', 'crop_tulip_yellow', 'Hoa Tulip Vàng',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_yellow/v1/spring_stage0.webp', 'crops/tulip_yellow/v1/spring_stage1.webp', 'crops/tulip_yellow/v1/spring_stage2.webp', 'crops/tulip_yellow/v1/spring_stage3.webp', 'crops/tulip_yellow/v1/spring_stage4.webp', 'crops/tulip_yellow/v1/summer_stage0.webp', 'crops/tulip_yellow/v1/summer_stage1.webp', 'crops/tulip_yellow/v1/summer_stage2.webp', 'crops/tulip_yellow/v1/summer_stage3.webp', 'crops/tulip_yellow/v1/summer_stage4.webp', 'crops/tulip_yellow/v1/autumn_stage0.webp', 'crops/tulip_yellow/v1/autumn_stage1.webp', 'crops/tulip_yellow/v1/autumn_stage2.webp', 'crops/tulip_yellow/v1/autumn_stage3.webp', 'crops/tulip_yellow/v1/autumn_stage4.webp', 'crops/tulip_yellow/v1/winter_stage0.webp', 'crops/tulip_yellow/v1/winter_stage1.webp', 'crops/tulip_yellow/v1/winter_stage2.webp', 'crops/tulip_yellow/v1/winter_stage3.webp', 'crops/tulip_yellow/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_pink', 'seed_tulip_pink', 'crop_tulip_pink', 'Hoa Tulip Hồng',
+     ARRAY[12, 16, 20, 24, 28], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_pink/v1/spring_stage0.webp', 'crops/tulip_pink/v1/spring_stage1.webp', 'crops/tulip_pink/v1/spring_stage2.webp', 'crops/tulip_pink/v1/spring_stage3.webp', 'crops/tulip_pink/v1/spring_stage4.webp', 'crops/tulip_pink/v1/summer_stage0.webp', 'crops/tulip_pink/v1/summer_stage1.webp', 'crops/tulip_pink/v1/summer_stage2.webp', 'crops/tulip_pink/v1/summer_stage3.webp', 'crops/tulip_pink/v1/summer_stage4.webp', 'crops/tulip_pink/v1/autumn_stage0.webp', 'crops/tulip_pink/v1/autumn_stage1.webp', 'crops/tulip_pink/v1/autumn_stage2.webp', 'crops/tulip_pink/v1/autumn_stage3.webp', 'crops/tulip_pink/v1/autumn_stage4.webp', 'crops/tulip_pink/v1/winter_stage0.webp', 'crops/tulip_pink/v1/winter_stage1.webp', 'crops/tulip_pink/v1/winter_stage2.webp', 'crops/tulip_pink/v1/winter_stage3.webp', 'crops/tulip_pink/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_purple', 'seed_tulip_purple', 'crop_tulip_purple', 'Hoa Tulip Tím',
+     ARRAY[12, 16, 20, 24, 28], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_purple/v1/spring_stage0.webp', 'crops/tulip_purple/v1/spring_stage1.webp', 'crops/tulip_purple/v1/spring_stage2.webp', 'crops/tulip_purple/v1/spring_stage3.webp', 'crops/tulip_purple/v1/spring_stage4.webp', 'crops/tulip_purple/v1/summer_stage0.webp', 'crops/tulip_purple/v1/summer_stage1.webp', 'crops/tulip_purple/v1/summer_stage2.webp', 'crops/tulip_purple/v1/summer_stage3.webp', 'crops/tulip_purple/v1/summer_stage4.webp', 'crops/tulip_purple/v1/autumn_stage0.webp', 'crops/tulip_purple/v1/autumn_stage1.webp', 'crops/tulip_purple/v1/autumn_stage2.webp', 'crops/tulip_purple/v1/autumn_stage3.webp', 'crops/tulip_purple/v1/autumn_stage4.webp', 'crops/tulip_purple/v1/winter_stage0.webp', 'crops/tulip_purple/v1/winter_stage1.webp', 'crops/tulip_purple/v1/winter_stage2.webp', 'crops/tulip_purple/v1/winter_stage3.webp', 'crops/tulip_purple/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_blue', 'seed_tulip_blue', 'crop_tulip_blue', 'Hoa Tulip Xanh',
+     ARRAY[14, 18, 22, 26, 30], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_blue/v1/spring_stage0.webp', 'crops/tulip_blue/v1/spring_stage1.webp', 'crops/tulip_blue/v1/spring_stage2.webp', 'crops/tulip_blue/v1/spring_stage3.webp', 'crops/tulip_blue/v1/spring_stage4.webp', 'crops/tulip_blue/v1/summer_stage0.webp', 'crops/tulip_blue/v1/summer_stage1.webp', 'crops/tulip_blue/v1/summer_stage2.webp', 'crops/tulip_blue/v1/summer_stage3.webp', 'crops/tulip_blue/v1/summer_stage4.webp', 'crops/tulip_blue/v1/autumn_stage0.webp', 'crops/tulip_blue/v1/autumn_stage1.webp', 'crops/tulip_blue/v1/autumn_stage2.webp', 'crops/tulip_blue/v1/autumn_stage3.webp', 'crops/tulip_blue/v1/autumn_stage4.webp', 'crops/tulip_blue/v1/winter_stage0.webp', 'crops/tulip_blue/v1/winter_stage1.webp', 'crops/tulip_blue/v1/winter_stage2.webp', 'crops/tulip_blue/v1/winter_stage3.webp', 'crops/tulip_blue/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_tulip_black', 'seed_tulip_black', 'crop_tulip_black', 'Hoa Tulip Đen',
+     ARRAY[15, 20, 25, 30, 35], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/tulip_black/v1/spring_stage0.webp', 'crops/tulip_black/v1/spring_stage1.webp', 'crops/tulip_black/v1/spring_stage2.webp', 'crops/tulip_black/v1/spring_stage3.webp', 'crops/tulip_black/v1/spring_stage4.webp', 'crops/tulip_black/v1/summer_stage0.webp', 'crops/tulip_black/v1/summer_stage1.webp', 'crops/tulip_black/v1/summer_stage2.webp', 'crops/tulip_black/v1/summer_stage3.webp', 'crops/tulip_black/v1/summer_stage4.webp', 'crops/tulip_black/v1/autumn_stage0.webp', 'crops/tulip_black/v1/autumn_stage1.webp', 'crops/tulip_black/v1/autumn_stage2.webp', 'crops/tulip_black/v1/autumn_stage3.webp', 'crops/tulip_black/v1/autumn_stage4.webp', 'crops/tulip_black/v1/winter_stage0.webp', 'crops/tulip_black/v1/winter_stage1.webp', 'crops/tulip_black/v1/winter_stage2.webp', 'crops/tulip_black/v1/winter_stage3.webp', 'crops/tulip_black/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_red', 'seed_rose_red', 'crop_rose_red', 'Hoa Hồng Đỏ',
+     ARRAY[12, 16, 20, 25, 30], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_red/v1/spring_stage0.webp', 'crops/rose_red/v1/spring_stage1.webp', 'crops/rose_red/v1/spring_stage2.webp', 'crops/rose_red/v1/spring_stage3.webp', 'crops/rose_red/v1/spring_stage4.webp', 'crops/rose_red/v1/summer_stage0.webp', 'crops/rose_red/v1/summer_stage1.webp', 'crops/rose_red/v1/summer_stage2.webp', 'crops/rose_red/v1/summer_stage3.webp', 'crops/rose_red/v1/summer_stage4.webp', 'crops/rose_red/v1/autumn_stage0.webp', 'crops/rose_red/v1/autumn_stage1.webp', 'crops/rose_red/v1/autumn_stage2.webp', 'crops/rose_red/v1/autumn_stage3.webp', 'crops/rose_red/v1/autumn_stage4.webp', 'crops/rose_red/v1/winter_stage0.webp', 'crops/rose_red/v1/winter_stage1.webp', 'crops/rose_red/v1/winter_stage2.webp', 'crops/rose_red/v1/winter_stage3.webp', 'crops/rose_red/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_orange', 'seed_rose_orange', 'crop_rose_orange', 'Hoa Hồng Cam',
+     ARRAY[12, 16, 20, 25, 30], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_orange/v1/spring_stage0.webp', 'crops/rose_orange/v1/spring_stage1.webp', 'crops/rose_orange/v1/spring_stage2.webp', 'crops/rose_orange/v1/spring_stage3.webp', 'crops/rose_orange/v1/spring_stage4.webp', 'crops/rose_orange/v1/summer_stage0.webp', 'crops/rose_orange/v1/summer_stage1.webp', 'crops/rose_orange/v1/summer_stage2.webp', 'crops/rose_orange/v1/summer_stage3.webp', 'crops/rose_orange/v1/summer_stage4.webp', 'crops/rose_orange/v1/autumn_stage0.webp', 'crops/rose_orange/v1/autumn_stage1.webp', 'crops/rose_orange/v1/autumn_stage2.webp', 'crops/rose_orange/v1/autumn_stage3.webp', 'crops/rose_orange/v1/autumn_stage4.webp', 'crops/rose_orange/v1/winter_stage0.webp', 'crops/rose_orange/v1/winter_stage1.webp', 'crops/rose_orange/v1/winter_stage2.webp', 'crops/rose_orange/v1/winter_stage3.webp', 'crops/rose_orange/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_yellow', 'seed_rose_yellow', 'crop_rose_yellow', 'Hoa Hồng Vàng',
+     ARRAY[12, 16, 20, 25, 30], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_yellow/v1/spring_stage0.webp', 'crops/rose_yellow/v1/spring_stage1.webp', 'crops/rose_yellow/v1/spring_stage2.webp', 'crops/rose_yellow/v1/spring_stage3.webp', 'crops/rose_yellow/v1/spring_stage4.webp', 'crops/rose_yellow/v1/summer_stage0.webp', 'crops/rose_yellow/v1/summer_stage1.webp', 'crops/rose_yellow/v1/summer_stage2.webp', 'crops/rose_yellow/v1/summer_stage3.webp', 'crops/rose_yellow/v1/summer_stage4.webp', 'crops/rose_yellow/v1/autumn_stage0.webp', 'crops/rose_yellow/v1/autumn_stage1.webp', 'crops/rose_yellow/v1/autumn_stage2.webp', 'crops/rose_yellow/v1/autumn_stage3.webp', 'crops/rose_yellow/v1/autumn_stage4.webp', 'crops/rose_yellow/v1/winter_stage0.webp', 'crops/rose_yellow/v1/winter_stage1.webp', 'crops/rose_yellow/v1/winter_stage2.webp', 'crops/rose_yellow/v1/winter_stage3.webp', 'crops/rose_yellow/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_pink', 'seed_rose_pink', 'crop_rose_pink', 'Hoa Hồng Hồng',
+     ARRAY[14, 18, 22, 26, 32], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_pink/v1/spring_stage0.webp', 'crops/rose_pink/v1/spring_stage1.webp', 'crops/rose_pink/v1/spring_stage2.webp', 'crops/rose_pink/v1/spring_stage3.webp', 'crops/rose_pink/v1/spring_stage4.webp', 'crops/rose_pink/v1/summer_stage0.webp', 'crops/rose_pink/v1/summer_stage1.webp', 'crops/rose_pink/v1/summer_stage2.webp', 'crops/rose_pink/v1/summer_stage3.webp', 'crops/rose_pink/v1/summer_stage4.webp', 'crops/rose_pink/v1/autumn_stage0.webp', 'crops/rose_pink/v1/autumn_stage1.webp', 'crops/rose_pink/v1/autumn_stage2.webp', 'crops/rose_pink/v1/autumn_stage3.webp', 'crops/rose_pink/v1/autumn_stage4.webp', 'crops/rose_pink/v1/winter_stage0.webp', 'crops/rose_pink/v1/winter_stage1.webp', 'crops/rose_pink/v1/winter_stage2.webp', 'crops/rose_pink/v1/winter_stage3.webp', 'crops/rose_pink/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_purple', 'seed_rose_purple', 'crop_rose_purple', 'Hoa Hồng Tím',
+     ARRAY[15, 20, 25, 30, 35], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_purple/v1/spring_stage0.webp', 'crops/rose_purple/v1/spring_stage1.webp', 'crops/rose_purple/v1/spring_stage2.webp', 'crops/rose_purple/v1/spring_stage3.webp', 'crops/rose_purple/v1/spring_stage4.webp', 'crops/rose_purple/v1/summer_stage0.webp', 'crops/rose_purple/v1/summer_stage1.webp', 'crops/rose_purple/v1/summer_stage2.webp', 'crops/rose_purple/v1/summer_stage3.webp', 'crops/rose_purple/v1/summer_stage4.webp', 'crops/rose_purple/v1/autumn_stage0.webp', 'crops/rose_purple/v1/autumn_stage1.webp', 'crops/rose_purple/v1/autumn_stage2.webp', 'crops/rose_purple/v1/autumn_stage3.webp', 'crops/rose_purple/v1/autumn_stage4.webp', 'crops/rose_purple/v1/winter_stage0.webp', 'crops/rose_purple/v1/winter_stage1.webp', 'crops/rose_purple/v1/winter_stage2.webp', 'crops/rose_purple/v1/winter_stage3.webp', 'crops/rose_purple/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_blue', 'seed_rose_blue', 'crop_rose_blue', 'Hoa Hồng Xanh',
+     ARRAY[16, 22, 28, 32, 38], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_blue/v1/spring_stage0.webp', 'crops/rose_blue/v1/spring_stage1.webp', 'crops/rose_blue/v1/spring_stage2.webp', 'crops/rose_blue/v1/spring_stage3.webp', 'crops/rose_blue/v1/spring_stage4.webp', 'crops/rose_blue/v1/summer_stage0.webp', 'crops/rose_blue/v1/summer_stage1.webp', 'crops/rose_blue/v1/summer_stage2.webp', 'crops/rose_blue/v1/summer_stage3.webp', 'crops/rose_blue/v1/summer_stage4.webp', 'crops/rose_blue/v1/autumn_stage0.webp', 'crops/rose_blue/v1/autumn_stage1.webp', 'crops/rose_blue/v1/autumn_stage2.webp', 'crops/rose_blue/v1/autumn_stage3.webp', 'crops/rose_blue/v1/autumn_stage4.webp', 'crops/rose_blue/v1/winter_stage0.webp', 'crops/rose_blue/v1/winter_stage1.webp', 'crops/rose_blue/v1/winter_stage2.webp', 'crops/rose_blue/v1/winter_stage3.webp', 'crops/rose_blue/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_rose_black', 'seed_rose_black', 'crop_rose_black', 'Hoa Hồng Đen',
+     ARRAY[18, 24, 30, 36, 42], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/rose_black/v1/spring_stage0.webp', 'crops/rose_black/v1/spring_stage1.webp', 'crops/rose_black/v1/spring_stage2.webp', 'crops/rose_black/v1/spring_stage3.webp', 'crops/rose_black/v1/spring_stage4.webp', 'crops/rose_black/v1/summer_stage0.webp', 'crops/rose_black/v1/summer_stage1.webp', 'crops/rose_black/v1/summer_stage2.webp', 'crops/rose_black/v1/summer_stage3.webp', 'crops/rose_black/v1/summer_stage4.webp', 'crops/rose_black/v1/autumn_stage0.webp', 'crops/rose_black/v1/autumn_stage1.webp', 'crops/rose_black/v1/autumn_stage2.webp', 'crops/rose_black/v1/autumn_stage3.webp', 'crops/rose_black/v1/autumn_stage4.webp', 'crops/rose_black/v1/winter_stage0.webp', 'crops/rose_black/v1/winter_stage1.webp', 'crops/rose_black/v1/winter_stage2.webp', 'crops/rose_black/v1/winter_stage3.webp', 'crops/rose_black/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_white', 'seed_daisy_white', 'crop_daisy_white', 'Hoa Cúc Trắng',
+     ARRAY[10, 12, 16, 20, 24], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_white/v1/spring_stage0.webp', 'crops/daisy_white/v1/spring_stage1.webp', 'crops/daisy_white/v1/spring_stage2.webp', 'crops/daisy_white/v1/spring_stage3.webp', 'crops/daisy_white/v1/spring_stage4.webp', 'crops/daisy_white/v1/summer_stage0.webp', 'crops/daisy_white/v1/summer_stage1.webp', 'crops/daisy_white/v1/summer_stage2.webp', 'crops/daisy_white/v1/summer_stage3.webp', 'crops/daisy_white/v1/summer_stage4.webp', 'crops/daisy_white/v1/autumn_stage0.webp', 'crops/daisy_white/v1/autumn_stage1.webp', 'crops/daisy_white/v1/autumn_stage2.webp', 'crops/daisy_white/v1/autumn_stage3.webp', 'crops/daisy_white/v1/autumn_stage4.webp', 'crops/daisy_white/v1/winter_stage0.webp', 'crops/daisy_white/v1/winter_stage1.webp', 'crops/daisy_white/v1/winter_stage2.webp', 'crops/daisy_white/v1/winter_stage3.webp', 'crops/daisy_white/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_red', 'seed_daisy_red', 'crop_daisy_red', 'Hoa Cúc Đỏ',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_red/v1/spring_stage0.webp', 'crops/daisy_red/v1/spring_stage1.webp', 'crops/daisy_red/v1/spring_stage2.webp', 'crops/daisy_red/v1/spring_stage3.webp', 'crops/daisy_red/v1/spring_stage4.webp', 'crops/daisy_red/v1/summer_stage0.webp', 'crops/daisy_red/v1/summer_stage1.webp', 'crops/daisy_red/v1/summer_stage2.webp', 'crops/daisy_red/v1/summer_stage3.webp', 'crops/daisy_red/v1/summer_stage4.webp', 'crops/daisy_red/v1/autumn_stage0.webp', 'crops/daisy_red/v1/autumn_stage1.webp', 'crops/daisy_red/v1/autumn_stage2.webp', 'crops/daisy_red/v1/autumn_stage3.webp', 'crops/daisy_red/v1/autumn_stage4.webp', 'crops/daisy_red/v1/winter_stage0.webp', 'crops/daisy_red/v1/winter_stage1.webp', 'crops/daisy_red/v1/winter_stage2.webp', 'crops/daisy_red/v1/winter_stage3.webp', 'crops/daisy_red/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_orange', 'seed_daisy_orange', 'crop_daisy_orange', 'Hoa Cúc Cam',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_orange/v1/spring_stage0.webp', 'crops/daisy_orange/v1/spring_stage1.webp', 'crops/daisy_orange/v1/spring_stage2.webp', 'crops/daisy_orange/v1/spring_stage3.webp', 'crops/daisy_orange/v1/spring_stage4.webp', 'crops/daisy_orange/v1/summer_stage0.webp', 'crops/daisy_orange/v1/summer_stage1.webp', 'crops/daisy_orange/v1/summer_stage2.webp', 'crops/daisy_orange/v1/summer_stage3.webp', 'crops/daisy_orange/v1/summer_stage4.webp', 'crops/daisy_orange/v1/autumn_stage0.webp', 'crops/daisy_orange/v1/autumn_stage1.webp', 'crops/daisy_orange/v1/autumn_stage2.webp', 'crops/daisy_orange/v1/autumn_stage3.webp', 'crops/daisy_orange/v1/autumn_stage4.webp', 'crops/daisy_orange/v1/winter_stage0.webp', 'crops/daisy_orange/v1/winter_stage1.webp', 'crops/daisy_orange/v1/winter_stage2.webp', 'crops/daisy_orange/v1/winter_stage3.webp', 'crops/daisy_orange/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_yellow', 'seed_daisy_yellow', 'crop_daisy_yellow', 'Hoa Cúc Vàng',
+     ARRAY[10, 14, 18, 22, 26], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_yellow/v1/spring_stage0.webp', 'crops/daisy_yellow/v1/spring_stage1.webp', 'crops/daisy_yellow/v1/spring_stage2.webp', 'crops/daisy_yellow/v1/spring_stage3.webp', 'crops/daisy_yellow/v1/spring_stage4.webp', 'crops/daisy_yellow/v1/summer_stage0.webp', 'crops/daisy_yellow/v1/summer_stage1.webp', 'crops/daisy_yellow/v1/summer_stage2.webp', 'crops/daisy_yellow/v1/summer_stage3.webp', 'crops/daisy_yellow/v1/summer_stage4.webp', 'crops/daisy_yellow/v1/autumn_stage0.webp', 'crops/daisy_yellow/v1/autumn_stage1.webp', 'crops/daisy_yellow/v1/autumn_stage2.webp', 'crops/daisy_yellow/v1/autumn_stage3.webp', 'crops/daisy_yellow/v1/autumn_stage4.webp', 'crops/daisy_yellow/v1/winter_stage0.webp', 'crops/daisy_yellow/v1/winter_stage1.webp', 'crops/daisy_yellow/v1/winter_stage2.webp', 'crops/daisy_yellow/v1/winter_stage3.webp', 'crops/daisy_yellow/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_pink', 'seed_daisy_pink', 'crop_daisy_pink', 'Hoa Cúc Hồng',
+     ARRAY[12, 16, 20, 24, 28], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_pink/v1/spring_stage0.webp', 'crops/daisy_pink/v1/spring_stage1.webp', 'crops/daisy_pink/v1/spring_stage2.webp', 'crops/daisy_pink/v1/spring_stage3.webp', 'crops/daisy_pink/v1/spring_stage4.webp', 'crops/daisy_pink/v1/summer_stage0.webp', 'crops/daisy_pink/v1/summer_stage1.webp', 'crops/daisy_pink/v1/summer_stage2.webp', 'crops/daisy_pink/v1/summer_stage3.webp', 'crops/daisy_pink/v1/summer_stage4.webp', 'crops/daisy_pink/v1/autumn_stage0.webp', 'crops/daisy_pink/v1/autumn_stage1.webp', 'crops/daisy_pink/v1/autumn_stage2.webp', 'crops/daisy_pink/v1/autumn_stage3.webp', 'crops/daisy_pink/v1/autumn_stage4.webp', 'crops/daisy_pink/v1/winter_stage0.webp', 'crops/daisy_pink/v1/winter_stage1.webp', 'crops/daisy_pink/v1/winter_stage2.webp', 'crops/daisy_pink/v1/winter_stage3.webp', 'crops/daisy_pink/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_purple', 'seed_daisy_purple', 'crop_daisy_purple', 'Hoa Cúc Tím',
+     ARRAY[12, 16, 20, 24, 28], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_purple/v1/spring_stage0.webp', 'crops/daisy_purple/v1/spring_stage1.webp', 'crops/daisy_purple/v1/spring_stage2.webp', 'crops/daisy_purple/v1/spring_stage3.webp', 'crops/daisy_purple/v1/spring_stage4.webp', 'crops/daisy_purple/v1/summer_stage0.webp', 'crops/daisy_purple/v1/summer_stage1.webp', 'crops/daisy_purple/v1/summer_stage2.webp', 'crops/daisy_purple/v1/summer_stage3.webp', 'crops/daisy_purple/v1/summer_stage4.webp', 'crops/daisy_purple/v1/autumn_stage0.webp', 'crops/daisy_purple/v1/autumn_stage1.webp', 'crops/daisy_purple/v1/autumn_stage2.webp', 'crops/daisy_purple/v1/autumn_stage3.webp', 'crops/daisy_purple/v1/autumn_stage4.webp', 'crops/daisy_purple/v1/winter_stage0.webp', 'crops/daisy_purple/v1/winter_stage1.webp', 'crops/daisy_purple/v1/winter_stage2.webp', 'crops/daisy_purple/v1/winter_stage3.webp', 'crops/daisy_purple/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_blue', 'seed_daisy_blue', 'crop_daisy_blue', 'Hoa Cúc Xanh',
+     ARRAY[14, 18, 22, 26, 30], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_blue/v1/spring_stage0.webp', 'crops/daisy_blue/v1/spring_stage1.webp', 'crops/daisy_blue/v1/spring_stage2.webp', 'crops/daisy_blue/v1/spring_stage3.webp', 'crops/daisy_blue/v1/spring_stage4.webp', 'crops/daisy_blue/v1/summer_stage0.webp', 'crops/daisy_blue/v1/summer_stage1.webp', 'crops/daisy_blue/v1/summer_stage2.webp', 'crops/daisy_blue/v1/summer_stage3.webp', 'crops/daisy_blue/v1/summer_stage4.webp', 'crops/daisy_blue/v1/autumn_stage0.webp', 'crops/daisy_blue/v1/autumn_stage1.webp', 'crops/daisy_blue/v1/autumn_stage2.webp', 'crops/daisy_blue/v1/autumn_stage3.webp', 'crops/daisy_blue/v1/autumn_stage4.webp', 'crops/daisy_blue/v1/winter_stage0.webp', 'crops/daisy_blue/v1/winter_stage1.webp', 'crops/daisy_blue/v1/winter_stage2.webp', 'crops/daisy_blue/v1/winter_stage3.webp', 'crops/daisy_blue/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_daisy_black', 'seed_daisy_black', 'crop_daisy_black', 'Hoa Cúc Đen',
+     ARRAY[15, 20, 25, 30, 35], NULL, 1, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/daisy_black/v1/spring_stage0.webp', 'crops/daisy_black/v1/spring_stage1.webp', 'crops/daisy_black/v1/spring_stage2.webp', 'crops/daisy_black/v1/spring_stage3.webp', 'crops/daisy_black/v1/spring_stage4.webp', 'crops/daisy_black/v1/summer_stage0.webp', 'crops/daisy_black/v1/summer_stage1.webp', 'crops/daisy_black/v1/summer_stage2.webp', 'crops/daisy_black/v1/summer_stage3.webp', 'crops/daisy_black/v1/summer_stage4.webp', 'crops/daisy_black/v1/autumn_stage0.webp', 'crops/daisy_black/v1/autumn_stage1.webp', 'crops/daisy_black/v1/autumn_stage2.webp', 'crops/daisy_black/v1/autumn_stage3.webp', 'crops/daisy_black/v1/autumn_stage4.webp', 'crops/daisy_black/v1/winter_stage0.webp', 'crops/daisy_black/v1/winter_stage1.webp', 'crops/daisy_black/v1/winter_stage2.webp', 'crops/daisy_black/v1/winter_stage3.webp', 'crops/daisy_black/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_starflower_gold', 'seed_starflower_gold', 'crop_starflower_gold', 'Hoa Sao Vàng',
+     ARRAY[16, 22, 28, 34, 40], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/starflower_gold/v1/spring_stage0.webp', 'crops/starflower_gold/v1/spring_stage1.webp', 'crops/starflower_gold/v1/spring_stage2.webp', 'crops/starflower_gold/v1/spring_stage3.webp', 'crops/starflower_gold/v1/spring_stage4.webp', 'crops/starflower_gold/v1/summer_stage0.webp', 'crops/starflower_gold/v1/summer_stage1.webp', 'crops/starflower_gold/v1/summer_stage2.webp', 'crops/starflower_gold/v1/summer_stage3.webp', 'crops/starflower_gold/v1/summer_stage4.webp', 'crops/starflower_gold/v1/autumn_stage0.webp', 'crops/starflower_gold/v1/autumn_stage1.webp', 'crops/starflower_gold/v1/autumn_stage2.webp', 'crops/starflower_gold/v1/autumn_stage3.webp', 'crops/starflower_gold/v1/autumn_stage4.webp', 'crops/starflower_gold/v1/winter_stage0.webp', 'crops/starflower_gold/v1/winter_stage1.webp', 'crops/starflower_gold/v1/winter_stage2.webp', 'crops/starflower_gold/v1/winter_stage3.webp', 'crops/starflower_gold/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_starflower_cream', 'seed_starflower_cream', 'crop_starflower_cream', 'Hoa Sao Kem',
+     ARRAY[14, 18, 24, 28, 34], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/starflower_cream/v1/spring_stage0.webp', 'crops/starflower_cream/v1/spring_stage1.webp', 'crops/starflower_cream/v1/spring_stage2.webp', 'crops/starflower_cream/v1/spring_stage3.webp', 'crops/starflower_cream/v1/spring_stage4.webp', 'crops/starflower_cream/v1/summer_stage0.webp', 'crops/starflower_cream/v1/summer_stage1.webp', 'crops/starflower_cream/v1/summer_stage2.webp', 'crops/starflower_cream/v1/summer_stage3.webp', 'crops/starflower_cream/v1/summer_stage4.webp', 'crops/starflower_cream/v1/autumn_stage0.webp', 'crops/starflower_cream/v1/autumn_stage1.webp', 'crops/starflower_cream/v1/autumn_stage2.webp', 'crops/starflower_cream/v1/autumn_stage3.webp', 'crops/starflower_cream/v1/autumn_stage4.webp', 'crops/starflower_cream/v1/winter_stage0.webp', 'crops/starflower_cream/v1/winter_stage1.webp', 'crops/starflower_cream/v1/winter_stage2.webp', 'crops/starflower_cream/v1/winter_stage3.webp', 'crops/starflower_cream/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_lavender', 'seed_lavender', 'crop_lavender', 'Hoa Oải Hương',
+     ARRAY[15, 20, 25, 30, 36], NULL, 2, 3,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/lavender/v1/spring_stage0.webp', 'crops/lavender/v1/spring_stage1.webp', 'crops/lavender/v1/spring_stage2.webp', 'crops/lavender/v1/spring_stage3.webp', 'crops/lavender/v1/spring_stage4.webp', 'crops/lavender/v1/summer_stage0.webp', 'crops/lavender/v1/summer_stage1.webp', 'crops/lavender/v1/summer_stage2.webp', 'crops/lavender/v1/summer_stage3.webp', 'crops/lavender/v1/summer_stage4.webp', 'crops/lavender/v1/autumn_stage0.webp', 'crops/lavender/v1/autumn_stage1.webp', 'crops/lavender/v1/autumn_stage2.webp', 'crops/lavender/v1/autumn_stage3.webp', 'crops/lavender/v1/autumn_stage4.webp', 'crops/lavender/v1/winter_stage0.webp', 'crops/lavender/v1/winter_stage1.webp', 'crops/lavender/v1/winter_stage2.webp', 'crops/lavender/v1/winter_stage3.webp', 'crops/lavender/v1/winter_stage4.webp'],
+     TRUE),
+
+    ('crop_marigold', 'seed_marigold', 'crop_marigold', 'Hoa Mai Vàng',
+     ARRAY[16, 22, 28, 34, 40], NULL, 1, 2,
+     ARRAY['spring', 'summer', 'autumn', 'winter'],
+     ARRAY['crops/marigold/v1/spring_stage0.webp', 'crops/marigold/v1/spring_stage1.webp', 'crops/marigold/v1/spring_stage2.webp', 'crops/marigold/v1/spring_stage3.webp', 'crops/marigold/v1/spring_stage4.webp', 'crops/marigold/v1/summer_stage0.webp', 'crops/marigold/v1/summer_stage1.webp', 'crops/marigold/v1/summer_stage2.webp', 'crops/marigold/v1/summer_stage3.webp', 'crops/marigold/v1/summer_stage4.webp', 'crops/marigold/v1/autumn_stage0.webp', 'crops/marigold/v1/autumn_stage1.webp', 'crops/marigold/v1/autumn_stage2.webp', 'crops/marigold/v1/autumn_stage3.webp', 'crops/marigold/v1/autumn_stage4.webp', 'crops/marigold/v1/winter_stage0.webp', 'crops/marigold/v1/winter_stage1.webp', 'crops/marigold/v1/winter_stage2.webp', 'crops/marigold/v1/winter_stage3.webp', 'crops/marigold/v1/winter_stage4.webp'],
+     TRUE)
+ON CONFLICT (crop_code) DO UPDATE SET
+    seed_item_code = EXCLUDED.seed_item_code,
+    harvest_item_code = EXCLUDED.harvest_item_code,
+    name = EXCLUDED.name,
+    stage_durations = EXCLUDED.stage_durations,
+    regrow_sec = EXCLUDED.regrow_sec,
+    min_yield = EXCLUDED.min_yield,
+    max_yield = EXCLUDED.max_yield,
+    allowed_seasons = EXCLUDED.allowed_seasons,
+    sprite_asset_keys = EXCLUDED.sprite_asset_keys,
+    is_active = TRUE;

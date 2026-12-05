@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Binh tuoi nuoc
   description: Dung de tuoi am o dat
   sourceDescription: Trang bi khoi dau
-  icon: {fileID: 6239689603595155940, guid: 224d8fe257271804084eb58f00fa30f3, type: 3}
+  icon: {fileID: 3435190667326688956, guid: 5560ad7d5a65595489d9fafef32e7969, type: 3}
   worldPrefab: {fileID: 0}
   category: 3
   toolType: 2

@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import tools.jackson.databind.JsonNode;
+import java.util.Map;
 
 public record UpdateSettingsRequest(
         @Size(max = 10)
@@ -19,6 +19,6 @@ public record UpdateSettingsRequest(
         @Max(100)
         Short sfxVolume,
 
-        JsonNode notifications,
-        JsonNode privacy
+        Map<String, Object> notifications,
+        Map<String, Object> privacy
 ) {}

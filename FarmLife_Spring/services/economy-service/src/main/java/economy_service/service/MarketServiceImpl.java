@@ -229,12 +229,15 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional(readOnly = true)
     public List<NpcShopOfferResponse> getNpcOffers() {
+        VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
+        if (!schedule.presentNow() || !schedule.isMerchant()) {
+            return List.of();
+        }
+
         Map<String, MarketTicker> tickerMap = new HashMap<>();
         tickerRepository.findAll().forEach(t -> tickerMap.put(t.getItemCode(), t));
 
-        return itemCatalogRepository.findAll().stream()
-                .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable()))
-                .sorted(Comparator.comparing(ItemCatalog::getCategory).thenComparing(ItemCatalog::getItemCode))
+        return selectRotatingMerchantItems(schedule.bucket()).stream()
                 .map(item -> {
                     MarketTicker ticker = tickerMap.get(item.getItemCode());
                     long current = ticker != null ? ticker.getCurrentPrice() : Math.max(1L, item.getBaseValue());
@@ -262,7 +265,20 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional
     public NpcTradeResponse npcBuy(UUID playerId, NpcTradeRequest request) {
+        VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
+        if (!schedule.presentNow() || !schedule.isMerchant()) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Thương Nhân Lily hiện không có mặt tại nông trại. Vui lòng quay lại vào khung giờ 30 phút tiếp theo!");
+        }
+
         String code = request.itemCode().trim();
+        boolean inRotation = selectRotatingMerchantItems(schedule.bucket()).stream()
+                .anyMatch(c -> code.equals(c.getItemCode()));
+        if (!inRotation) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Thương Nhân Lily không bán mặt hàng này trong chuyến ghé thăm hiện tại: " + code);
+        }
+
         ItemCatalog item = itemCatalogRepository.findById(code)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
         if (!Boolean.TRUE.equals(item.getIsActive()) || !Boolean.TRUE.equals(item.getIsTradable())) {
@@ -315,6 +331,11 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional
     public NpcTradeResponse npcSell(UUID playerId, NpcTradeRequest request) {
+        VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
+        if (!schedule.presentNow() || !schedule.isMerchant()) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Thương Nhân Lily hiện không có mặt để thu mua. Vui lòng quay lại vào khung giờ 30 phút tiếp theo!");
+        }
         String code = request.itemCode().trim();
         ItemCatalog item = itemCatalogRepository.findById(code)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
@@ -369,28 +390,113 @@ public class MarketServiceImpl implements MarketService {
         return new NpcTradeResponse("SELL", code, request.quantity(), unitPrice, totalPrice, balanceAfter);
     }
 
+    private static final long NPC_WINDOW_SECONDS = 1800L; // 30 minutes per UTC window
+    private static final long NPC_MIN_STAY_SECONDS = 300L; // 5 minutes
+    private static final long NPC_MAX_STAY_SECONDS = 600L; // 10 minutes
+
+    private record VisitorSchedule(
+            long bucket,
+            long slotStartSec,
+            long visitEndSec,
+            long nextSlotStartSec,
+            long staySeconds,
+            boolean presentNow,
+            boolean isMerchant
+    ) {}
+
+    private static long splitMix64(long z) {
+        z += 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+
+    private VisitorSchedule computeUtcSchedule(long nowSec) {
+        long bucket = Math.floorDiv(nowSec, NPC_WINDOW_SECONDS);
+        long slotStart = bucket * NPC_WINDOW_SECONDS;
+        long nextSlotStart = (bucket + 1L) * NPC_WINDOW_SECONDS;
+
+        // Strict UTC 30-min cadence: 50% spawn probability, staying randomly 5-10 minutes before leaving
+        boolean spawnsThisWindow = (splitMix64(bucket ^ 0x517CC1B727220A95L) & 1L) == 0L;
+        long stayRange = NPC_MAX_STAY_SECONDS - NPC_MIN_STAY_SECONDS + 1L;
+        long staySeconds = NPC_MIN_STAY_SECONDS + Long.remainderUnsigned(splitMix64(bucket ^ 0x9E3779B97F4A7C15L), stayRange);
+        long visitEnd = slotStart + staySeconds;
+        boolean presentNow = spawnsThisWindow && nowSec >= slotStart && nowSec < visitEnd;
+        boolean isMerchant = (splitMix64(bucket ^ 0xD6E8FEB86659FD93L) & 1L) == 0L;
+
+        return new VisitorSchedule(bucket, slotStart, visitEnd, nextSlotStart, staySeconds, presentNow, isMerchant);
+    }
+
+    private List<ItemCatalog> selectRotatingMerchantItems(long bucket) {
+        List<ItemCatalog> activeTradable = itemCatalogRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable()))
+                .sorted(Comparator.comparing(ItemCatalog::getItemCode))
+                .toList();
+
+        List<ItemCatalog> seeds = new ArrayList<>();
+        List<ItemCatalog> goods = new ArrayList<>();
+        for (ItemCatalog c : activeTradable) {
+            if (c.getCategory() == ItemCategory.SEED) {
+                seeds.add(c);
+            } else if (c.getCategory() != ItemCategory.TOOL && c.getCategory() != ItemCategory.DECOR) {
+                goods.add(c);
+            }
+        }
+
+        Random rng = new Random(splitMix64(bucket ^ 0xA24BAED4963EE407L));
+        Collections.shuffle(seeds, rng);
+        Collections.shuffle(goods, rng);
+
+        List<ItemCatalog> picked = new ArrayList<>();
+        int seedCount = seeds.isEmpty() ? 0 : Math.min(seeds.size(), 5 + rng.nextInt(3)); // 5-7 rotating seeds
+        int goodsCount = goods.isEmpty() ? 0 : Math.min(goods.size(), 3 + rng.nextInt(3)); // 3-5 rotating crops/goods
+
+        for (int i = 0; i < seedCount; i++) picked.add(seeds.get(i));
+        for (int i = 0; i < goodsCount; i++) picked.add(goods.get(i));
+
+        picked.sort(Comparator.comparing(ItemCatalog::getCategory).thenComparing(ItemCatalog::getItemCode));
+        return picked;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public NpcVisitorResponse getCurrentNpcVisitor(UUID playerId) {
         long nowSec = Instant.now().getEpochSecond();
-        long bucket = nowSec / 1800L;
-        long nextBucketSec = (bucket + 1L) * 1800L;
-        long remainingSec = Math.max(1L, nextBucketSec - nowSec);
-        Instant expiresAt = Instant.ofEpochSecond(nextBucketSec);
+        VisitorSchedule s = computeUtcSchedule(nowSec);
+        Instant nextWindowAt = Instant.ofEpochSecond(s.nextSlotStartSec());
+        long secondsUntilNext = Math.max(1L, s.nextSlotStartSec() - nowSec);
 
-        // Alternate with randomized jitter per 30-minute bucket so Merchant & Villager NEVER appear simultaneously
-        long seed = (playerId != null ? playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits() : 0L) ^ (bucket * 2654435761L);
-        boolean isMerchant = ((Math.abs(seed) + bucket) % 2L) == 0L;
+        if (!s.presentNow()) {
+            return new NpcVisitorResponse(
+                    "NONE",
+                    null,
+                    null,
+                    null,
+                    s.bucket(),
+                    0L,
+                    null,
+                    false,
+                    nextWindowAt,
+                    secondsUntilNext
+            );
+        }
 
-        if (isMerchant) {
+        long remainingSec = Math.max(1L, s.visitEndSec() - nowSec);
+        Instant expiresAt = Instant.ofEpochSecond(s.visitEndSec());
+        long stayMins = Math.max(5L, Math.round(s.staySeconds() / 60.0));
+
+        if (s.isMerchant()) {
             return new NpcVisitorResponse(
                     "MERCHANT",
                     "npc_merchant_lily",
                     "Thương Nhân Lily",
-                    "Xin chào nông dân! Hôm nay tôi ghé thăm mang theo hạt giống và thu mua nông sản giá tốt đây!",
-                    bucket,
+                    "Xin chào nông dân! Chuyến này tôi ghé trong " + stayMins + " phút với một số mặt hàng chọn lọc, xem thử nhé!",
+                    s.bucket(),
                     remainingSec,
-                    expiresAt
+                    expiresAt,
+                    true,
+                    nextWindowAt,
+                    secondsUntilNext
             );
         }
 
@@ -398,16 +504,25 @@ public class MarketServiceImpl implements MarketService {
                 "VILLAGER",
                 "npc_mayor_elder",
                 "Trưởng Làng Elder",
-                "Chào cháu! Làng đang có đơn đặt mua nông sản tươi hôm nay, cháu xem hóa đơn nhé!",
-                bucket,
+                "Chào cháu! Tôi chỉ ghé khoảng " + stayMins + " phút để gom đơn nông sản tươi cho làng hôm nay!",
+                s.bucket(),
                 remainingSec,
-                expiresAt
+                expiresAt,
+                true,
+                nextWindowAt,
+                secondsUntilNext
         );
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<VillagerOrderResponse> getVillagerOrders(UUID playerId) {
+        long nowSec = Instant.now().getEpochSecond();
+        VisitorSchedule schedule = computeUtcSchedule(nowSec);
+        if (!schedule.presentNow() || schedule.isMerchant()) {
+            return List.of();
+        }
+
         List<ItemCatalog> candidates = itemCatalogRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable())
                         && (c.getCategory() == ItemCategory.CROP || c.getCategory() == ItemCategory.FOOD || c.getCategory() == ItemCategory.MATERIAL))
@@ -419,9 +534,9 @@ public class MarketServiceImpl implements MarketService {
         Map<String, MarketTicker> tickerMap = new HashMap<>();
         tickerRepository.findAll().forEach(t -> tickerMap.put(t.getItemCode(), t));
 
-        long bucket = Instant.now().getEpochSecond() / 1800L;
-        Instant expiresAt = Instant.ofEpochSecond((bucket + 1L) * 1800L);
-        long seed = (playerId != null ? playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits() : 0L) ^ (bucket * 0x9E3779B97F4A7C15L);
+        long bucket = schedule.bucket();
+        Instant expiresAt = Instant.ofEpochSecond(schedule.visitEndSec());
+        long seed = (playerId != null ? playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits() : 0L) ^ splitMix64(bucket);
         Random rng = new Random(seed);
 
         List<ItemCatalog> pool = new ArrayList<>(candidates);
@@ -462,6 +577,11 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional
     public NpcTradeResponse fulfillVillagerOrder(UUID playerId, UUID orderId, FulfillVillagerOrderRequest request) {
+        VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
+        if (!schedule.presentNow() || schedule.isMerchant()) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Trưởng Làng Elder hiện đã rời khỏi nông trại. Vui lòng chờ lượt ghé thăm tiếp theo!");
+        }
         String code = request.itemCode().trim();
         ItemCatalog item = itemCatalogRepository.findById(code)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.ITEM_NOT_FOUND, "Item not found: " + code));
@@ -519,6 +639,11 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional
     public NpcTradeResponse fulfillVillagerOrderBundle(UUID playerId, FulfillVillagerBundleRequest request) {
+        VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
+        if (!schedule.presentNow() || schedule.isMerchant()) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Trưởng Làng Elder hiện đã rời khỏi nông trại. Vui lòng chờ lượt ghé thăm tiếp theo!");
+        }
         Map<String, Integer> aggregatedQty = new LinkedHashMap<>();
         long totalPrice = 0L;
         int totalItems = 0;

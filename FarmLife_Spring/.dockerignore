@@ -1,0 +1,29 @@
+# Version control & CI
+.git
+.gitignore
+.gitattributes
+.github
+
+# IDE & OS
+.idea
+*.iml
+*.iws
+*.ipr
+.vscode
+.DS_Store
+Thumbs.db
+
+# Maven build outputs & logs
+**/target
+**/build
+**/*.log
+
+# Infra & Compose files (not needed inside Java app image build)
+infra
+docker-compose*.yml
+docker-compose*.yaml
+Makefile
+README.md
+*.md
+.env
+.env.*

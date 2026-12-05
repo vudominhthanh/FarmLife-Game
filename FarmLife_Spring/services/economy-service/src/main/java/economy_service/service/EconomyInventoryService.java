@@ -69,15 +69,13 @@ public class EconomyInventoryService {
     public void provisionNewPlayerEconomy(PlayerCreatedEvent event) {
         UUID playerId = event.playerId();
         Inventory inventory = inventoryRepository.findByPlayerId(playerId).orElseGet(() ->
-                inventoryRepository.save(Inventory.builder()
-                        .inventoryId(UUID.randomUUID())
+                inventoryRepository.saveAndFlush(Inventory.builder()
                         .playerId(playerId)
                         .capacity(starterInventoryCapacity)
                         .build()));
 
         if (!walletRepository.existsByPlayerId(playerId)) {
             walletRepository.save(Wallet.builder()
-                    .walletId(UUID.randomUUID())
                     .playerId(playerId)
                     .coins(starterCoins)
                     .gems(starterGems)

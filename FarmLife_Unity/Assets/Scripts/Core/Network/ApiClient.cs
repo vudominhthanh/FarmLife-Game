@@ -195,6 +195,14 @@ namespace FarmLife.Core.Network
             {
                 Debug.LogWarning($"[ApiClient] Unauthorized (401) on {path}");
             }
+            else if (code >= 500)
+            {
+                Debug.LogError($"[ApiClient] Server error ({code}) on {path}: {apiErr?.Message ?? responseText}");
+            }
+            else if (code >= 400)
+            {
+                Debug.LogWarning($"[ApiClient] Client error ({code}) on {path}: {apiErr?.Message ?? responseText}");
+            }
 
             return ApiResult<TRes>.Fail(code, apiErr, responseText);
         }

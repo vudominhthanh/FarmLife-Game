@@ -3,6 +3,7 @@ package identity_service.service;
 import commonlib.exception.BusinessException;
 import commonlib.exception.CommonErrorCode;
 import identity_service.dto.PlayerEnergyResponse;
+import identity_service.entity.PlayerProfile;
 import identity_service.entity.PlayerStat;
 import identity_service.entity.Playstyle;
 import identity_service.entity.enums.PlayerStyleTag;
@@ -103,13 +104,11 @@ public class PlayerEnergyService {
 
     private Playstyle ensurePlaystyle(UUID playerId) {
         return playstyleRepository.findById(playerId).orElseGet(() -> {
-            if (!profileRepository.existsById(playerId)) {
-                throw new BusinessException(CommonErrorCode.PLAYER_NOT_FOUND, "Player profile not found: " + playerId);
-            }
+            PlayerProfile profile = requireProfile(playerId);
             Map<String, Object> tags = new HashMap<>();
             tags.put(KEY_ENERGY, MAX_ENERGY);
             return playstyleRepository.save(Playstyle.builder()
-                    .playerId(playerId)
+                    .profile(profile)
                     .playStyleTag(PlayerStyleTag.CASUAL)
                     .tags(tags)
                     .updatedAt(Instant.now())
@@ -118,12 +117,19 @@ public class PlayerEnergyService {
     }
 
     private PlayerStat ensureStats(UUID playerId) {
-        return playerStatRepository.findById(playerId).orElseGet(() ->
-                playerStatRepository.save(PlayerStat.builder()
-                        .playerId(playerId)
-                        .lastActiveAt(Instant.now())
-                        .updatedAt(Instant.now())
-                        .build()));
+        return playerStatRepository.findById(playerId).orElseGet(() -> {
+            PlayerProfile profile = requireProfile(playerId);
+            return playerStatRepository.save(PlayerStat.builder()
+                    .profile(profile)
+                    .lastActiveAt(Instant.now())
+                    .updatedAt(Instant.now())
+                    .build());
+        });
+    }
+
+    private PlayerProfile requireProfile(UUID playerId) {
+        return profileRepository.findById(playerId).orElseThrow(() ->
+                new BusinessException(CommonErrorCode.PLAYER_NOT_FOUND, "Player profile not found: " + playerId));
     }
 
     private double extractEnergy(Map<String, Object> tags) {

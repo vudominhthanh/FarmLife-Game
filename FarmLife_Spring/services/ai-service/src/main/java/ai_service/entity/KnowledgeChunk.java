@@ -40,6 +40,7 @@ public class KnowledgeChunk {
     @Size(max = 50)
     private String refCode;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "chunk_index", nullable = false, columnDefinition = "smallint")
     @NotNull @PositiveOrZero
     private Integer chunkIndex = 0;

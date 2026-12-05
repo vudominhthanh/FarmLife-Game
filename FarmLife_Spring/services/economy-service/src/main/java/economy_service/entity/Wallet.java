@@ -23,14 +23,17 @@ public class Wallet {
     private UUID playerId;
 
     @Column(name = "coins", nullable = false)
+    @Builder.Default
     @NotNull @PositiveOrZero
     private Long coins = 0L;
 
     @Column(name = "gems", nullable = false)
+    @Builder.Default
     @NotNull @PositiveOrZero
     private Long gems = 0L;
 
     @Column(name = "locked_coins", nullable = false)
+    @Builder.Default
     @NotNull @PositiveOrZero
     private Long lockedCoins = 0L;
 

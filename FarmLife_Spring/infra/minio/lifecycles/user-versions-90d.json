@@ -1,0 +1,14 @@
+{
+  "Rules": [
+    {
+      "ID": "ExpireOldUserObjectVersions90d",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": ""
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 90
+      }
+    }
+  ]
+}

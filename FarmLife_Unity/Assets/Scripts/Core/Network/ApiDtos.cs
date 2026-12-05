@@ -692,6 +692,9 @@ namespace FarmLife.Core.Network
         [JsonProperty("bucketIndex")] public long BucketIndex;
         [JsonProperty("remainingSeconds")] public long RemainingSeconds;
         [JsonProperty("expiresAt")] public string ExpiresAt;
+        [JsonProperty("present")] public bool Present = true;
+        [JsonProperty("nextWindowAt")] public string NextWindowAt;
+        [JsonProperty("secondsUntilNextWindow")] public long SecondsUntilNextWindow;
     }
 
     public class EnergyConsumeRequest

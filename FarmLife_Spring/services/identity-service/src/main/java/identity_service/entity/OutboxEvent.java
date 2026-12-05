@@ -1,6 +1,5 @@
 package identity_service.entity;
 
-import tools.jackson.databind.JsonNode;
 import identity_service.entity.enums.OutboxStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
@@ -9,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -49,14 +49,16 @@ public class OutboxEvent {
     @NotNull
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
-    private JsonNode payload;
+    private Map<String, Object> payload;
 
     @NotNull
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private OutboxStatus status = OutboxStatus.PENDING;
 
     @NotNull
+    @Builder.Default
     @Min(0)
     @Max(32767)
     @Column(name = "retry_count", nullable = false)

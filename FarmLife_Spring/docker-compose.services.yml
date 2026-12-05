@@ -1,32 +1,70 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
 x-spring-common-env: &spring-common-env
-  SPRING_DATA_REDIS_HOST: redis
-  SPRING_DATA_REDIS_PORT: 6379
+  DB_HOST: postgres
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
   JWT_SECRET: ${JWT_SECRET}
+  JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+  SPRING_THREADS_VIRTUAL_ENABLED: "true"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${HIKARI_MAX_POOL_SIZE:-6}
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: ${HIKARI_MIN_IDLE:-1}
+  SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "60000"
+  SPRING_JPA_OPEN_IN_VIEW: "false"
+  SPRING_JPA_SHOW_SQL: "false"
+  SPRING_KAFKA_LISTENER_IDLE_BETWEEN_POLLS: "200"
+  FARMLIFE_OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_MS:-1500}
+  FARMLIFE_OUTBOX_POLL_MS: ${OUTBOX_POLL_MS:-1500}
+  FARMLIFE_OUTBOX_RELAY_INTERVAL_MS: ${OUTBOX_POLL_MS:-2000}
+  SERVER_SHUTDOWN: graceful
+  SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 10s
+  LOGGING_LEVEL_ROOT: ${LOG_LEVEL:-INFO}
+  LOGGING_LEVEL_ORG_APACHE_KAFKA: WARN
+  LOGGING_LEVEL_ORG_HIBERNATE_SQL: WARN
 
 services:
   api-gateway:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: api-gateway
+      target: api-gateway
+    image: farmlife/api-gateway:latest
     container_name: farmlife-api-gateway
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      <<: *spring-common-env
       SERVER_PORT: 8080
       REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET}
       IDENTITY_SERVICE_URI: http://identity-service:8082
       WORLD_SERVICE_URI: http://world-service:8083
       ECONOMY_SERVICE_URI: http://economy-service:8084
       SOCIAL_QUEST_SERVICE_URI: http://social-quest-service:8085
-      ANALYTICS_SERVICE_URI: http://analytics-service:8087
       MEDIA_SERVICE_URI: http://media-service:8086
+      ANALYTICS_SERVICE_URI: http://analytics-service:8087
       AI_SERVICE_URI: http://ai-service:8088
       REALTIME_SERVICE_WS_URI: ws://realtime-service:8081
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 10s
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL:-INFO}
+      JAVA_OPTS: "-Xms48m -Xmx128m -XX:MaxMetaspaceSize=128m -Dio.netty.eventLoopThreads=2"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 320m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -34,15 +72,36 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: realtime-service
+      target: realtime-service
+    image: farmlife/realtime-service:latest
     container_name: farmlife-realtime-service
     restart: unless-stopped
     ports:
       - "8081:8081"
     environment:
-      <<: *spring-common-env
       SERVER_PORT: 8081
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_KAFKA_LISTENER_IDLE_BETWEEN_POLLS: "200"
+      SPRING_THREADS_VIRTUAL_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 10s
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL:-INFO}
+      LOGGING_LEVEL_ORG_APACHE_KAFKA: WARN
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=128m -Dio.netty.eventLoopThreads=2"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 336m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -50,8 +109,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/identity-service
+      target: identity-service
+    image: farmlife/identity-service:latest
     container_name: farmlife-identity-service
     restart: unless-stopped
     ports:
@@ -59,9 +118,19 @@ services:
     environment:
       <<: *spring-common-env
       SERVER_PORT: 8082
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/identity_db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/identity_db?currentSchema=identity,public
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -69,8 +138,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/world-service
+      target: world-service
+    image: farmlife/world-service:latest
     container_name: farmlife-world-service
     restart: unless-stopped
     ports:
@@ -81,6 +150,16 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/world_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -88,8 +167,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/economy-service
+      target: economy-service
+    image: farmlife/economy-service:latest
     container_name: farmlife-economy-service
     restart: unless-stopped
     ports:
@@ -100,6 +179,16 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/economy_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -107,8 +196,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/social-quest-service
+      target: social-quest-service
+    image: farmlife/social-quest-service:latest
     container_name: farmlife-social-quest-service
     restart: unless-stopped
     ports:
@@ -119,25 +208,16 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/social_quest_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-    networks:
-      - farmlife-net
-
-  analytics-service:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/analytics-service
-    container_name: farmlife-analytics-service
-    restart: unless-stopped
-    ports:
-      - "8087:8087"
-    environment:
-      <<: *spring-common-env
-      SERVER_PORT: 8087
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/analytics_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -145,8 +225,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/media-service
+      target: media-service
+    image: farmlife/media-service:latest
     container_name: farmlife-media-service
     restart: unless-stopped
     ports:
@@ -158,8 +238,48 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx192m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8086/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 432m
+    cpus: 1.0
+    logging: *default-logging
+    networks:
+      - farmlife-net
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: analytics-service
+    image: farmlife/analytics-service:latest
+    container_name: farmlife-analytics-service
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *spring-common-env
+      SERVER_PORT: 8087
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/analytics_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-Xms48m -Xmx144m -XX:MaxMetaspaceSize=152m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8087/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    mem_limit: 368m
+    cpus: 0.75
+    logging: *default-logging
     networks:
       - farmlife-net
 
@@ -167,8 +287,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MODULE_PATH: services/ai-service
+      target: ai-service
+    image: farmlife/ai-service:latest
     container_name: farmlife-ai-service
     restart: unless-stopped
     ports:
@@ -182,10 +302,23 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-qwen2.5:1.5b}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      JAVA_OPTS: "-Xms48m -Xmx176m -XX:MaxMetaspaceSize=160m"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8088/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
+    mem_limit: 432m
+    cpus: 1.0
+    logging: *default-logging
     networks:
       - farmlife-net
 
 networks:
   farmlife-net:
+    name: farmlife-net
     external: true

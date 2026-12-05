@@ -13,19 +13,19 @@ MonoBehaviour:
   m_Name: crop_carrot
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Core.ItemDefinition
   itemCode: crop_carrot
-  displayName: Ca rot tuoi
-  description: Nong san tuoi ngon
-  sourceDescription: Thu hoach nong trai
-  icon: {fileID: 8474670595409141939, guid: 102f501a4d653f344847f21d73adfc5f, type: 3}
+  displayName: Cà rốt tươi
+  description: Thu hoạch từ Cà rốt tươi.
+  sourceDescription: Nông trại
+  icon: {fileID: 212435436568993074, guid: 8952427836f83954ea237ee04f3b4574, type: 3}
   worldPrefab: {fileID: 0}
-  category: 2
+  category: 0
   toolType: 0
   isStackable: 1
   maxStack: 999
   isAllowedInSilo: 1
   isAllowedInStorage: 0
   spoilageMinutesOutsideSilo: 0
-  baseBuyPrice: 45
+  baseBuyPrice: 44
   baseSellPrice: 35
   requiredLevelToBuy: 1
   energyRestore: 0

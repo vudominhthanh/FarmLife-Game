@@ -170,7 +170,7 @@ namespace FarmLife.Trading
         {
             if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode || tradingService == null) return;
             var serverOrders = await tradingService.FetchVillagerOrdersAsync();
-            if (serverOrders != null && serverOrders.Count > 0)
+            if (serverOrders != null)
             {
                 orders.Clear();
                 foreach (var s in serverOrders)

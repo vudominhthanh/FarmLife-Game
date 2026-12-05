@@ -95,9 +95,12 @@ namespace FarmLife.Settings
             {
                 await ApiClient.Instance.PostAsync<object, object>(ApiEndpoints.AuthLogout, null);
             }
+            StompClient.Instance?.ClearSubscriptions();
             StompClient.Instance?.Disconnect();
             AuthManager.ClearSession();
+            SessionLoadingScreen.Instance?.HideImmediate();
             PauseManager.Instance?.ClearAllPauses();
+            if (GameManager.Instance != null) Destroy(GameManager.Instance.gameObject);
             SceneManager.LoadScene("Login");
         }
 

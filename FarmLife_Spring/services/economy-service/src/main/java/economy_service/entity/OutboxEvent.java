@@ -9,6 +9,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.sql.Types;
 import java.time.Instant;
@@ -18,10 +19,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "outbox_events", schema = "economy")
 @Getter @Setter @NoArgsConstructor
-public class OutboxEvent {
+public class OutboxEvent implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "event_id", nullable = false, updatable = false)
     private UUID eventId;
 
@@ -58,4 +58,14 @@ public class OutboxEvent {
 
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    @Override
+    public UUID getId() {
+        return eventId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return createdAt == null;
+    }
 }

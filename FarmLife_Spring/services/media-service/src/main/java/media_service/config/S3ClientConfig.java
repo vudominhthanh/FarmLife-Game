@@ -18,6 +18,9 @@ public class S3ClientConfig {
     @Value("${minio.endpoint:http://localhost:9000}")
     private String endpoint;
 
+    @Value("${minio.public-endpoint:${minio.endpoint:http://localhost:9000}}")
+    private String publicEndpoint;
+
     @Value("${minio.access-key:minioadmin}")
     private String accessKey;
 
@@ -40,7 +43,7 @@ public class S3ClientConfig {
     @Bean
     public S3Presigner s3Presigner() {
         return S3Presigner.builder()
-                .endpointOverride(URI.create(endpoint))
+                .endpointOverride(URI.create(publicEndpoint))
                 .region(Region.of(region))
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
                 .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())

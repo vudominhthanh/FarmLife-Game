@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using FarmLife.Core;
 using FarmLife.Inventory;
 using UnityEngine;
@@ -14,6 +16,7 @@ namespace FarmLife.Containers
         private InventoryController inventoryController;
         private ContainerData activeContainerData;
         private ItemType? activeStorageFilter = null;
+        private bool isBatchTransferRunning = false;
 
         public ContainerData ActiveContainerData => activeContainerData;
         public ItemType? ActiveStorageFilter => activeStorageFilter;
@@ -59,6 +62,10 @@ namespace FarmLife.Containers
             activeContainerData = data ?? ContainerData.CreatePreset(ContainerType.Chest);
             activeStorageFilter = null;
             GameEvents.TriggerWindowToggled("container_window", true);
+            if (inventoryController?.Service != null && !inventoryController.Service.IsSyncBusy)
+            {
+                _ = inventoryController.Service.FetchContainersFromServerAsync();
+            }
         }
 
         public void CloseContainer()
@@ -98,44 +105,133 @@ namespace FarmLife.Containers
             else OpenContainer(ContainerData.CreatePreset(type));
         }
 
-        public void TakeAllToBackpack()
-        {
-            var container = GetActiveContainer();
-            if (container == null || inventoryController == null) return;
+        public void TakeAllToBackpack() => _ = TakeAllToBackpackAsync();
 
+        public async Task TakeAllToBackpackAsync()
+        {
+            if (isBatchTransferRunning) return;
+            var container = GetActiveContainer();
+            var bp = inventoryController?.Backpack;
+            if (container == null || bp == null || inventoryController == null) return;
+
+            var snapshot = new List<(int slotIdx, string itemCode, short quality)>();
             for (int i = 0; i < container.Capacity; i++)
             {
                 var stack = container.GetSlot(i);
                 if (stack != null && !stack.IsEmpty)
                 {
-                    inventoryController.QuickTransfer(container.ContainerId, i, GameConstants.CONTAINER_BACKPACK);
+                    snapshot.Add((i, stack.ItemCode, stack.Quality));
                 }
+            }
+            if (snapshot.Count == 0) return;
+
+            isBatchTransferRunning = true;
+            var expectedMinTotals = new Dictionary<string, int>();
+            int movedStacks = 0;
+            try
+            {
+                foreach (var entry in snapshot)
+                {
+                    int actualIdx = FindSlotMatching(container, entry.slotIdx, entry.itemCode, entry.quality);
+                    if (actualIdx < 0) continue;
+
+                    bool ok = await inventoryController.QuickTransferAsync(
+                        container.ContainerId,
+                        actualIdx,
+                        GameConstants.CONTAINER_BACKPACK,
+                        deferServerRefresh: true);
+                    if (!ok) break;
+
+                    movedStacks++;
+                    expectedMinTotals[entry.itemCode] = bp.CountTotal(entry.itemCode);
+                }
+
+                if (movedStacks > 0 && inventoryController.Service != null)
+                {
+                    await inventoryController.Service.FinishBatchTransferAsync(
+                        container.ContainerId,
+                        expectingWithdraw: true,
+                        expectedMinBackpackTotals: expectedMinTotals);
+                }
+            }
+            finally
+            {
+                isBatchTransferRunning = false;
             }
         }
 
-        public void DepositMatchingFromBackpack()
+        public void DepositMatchingFromBackpack() => _ = DepositMatchingFromBackpackAsync();
+
+        public async Task DepositMatchingFromBackpackAsync()
         {
+            if (isBatchTransferRunning) return;
             var container = GetActiveContainer();
             var bp = inventoryController?.Backpack;
             if (container == null || bp == null || inventoryController == null) return;
 
-            int movedStacks = 0;
+            var matchingIndices = new List<int>();
             for (int i = 0; i < bp.Capacity; i++)
             {
                 var stack = bp.GetSlot(i);
                 if (stack == null || stack.IsEmpty) continue;
                 var def = stack.Definition ?? inventoryController.Service?.GetOrCreateDefinition(stack.ItemCode);
                 if (def == null || !container.CanAcceptItem(def)) continue;
-                if (inventoryController.QuickTransfer(GameConstants.CONTAINER_BACKPACK, i, container.ContainerId))
-                {
-                    movedStacks++;
-                }
+                matchingIndices.Add(i);
             }
 
-            if (movedStacks == 0)
+            if (matchingIndices.Count == 0)
             {
-                GameEvents.TriggerNotification("Cat do nhanh", $"Khong co vat pham nao phu hop voi {activeContainerData?.Title ?? "kho nay"} trong tui do.");
+                GameEvents.TriggerNotification("Cất đồ nhanh", $"Không có vật phẩm nào phù hợp với {activeContainerData?.Title ?? "kho này"} trong túi đồ.");
+                return;
             }
+
+            isBatchTransferRunning = true;
+            int movedStacks = 0;
+            try
+            {
+                foreach (int idx in matchingIndices)
+                {
+                    var stack = bp.GetSlot(idx);
+                    if (stack == null || stack.IsEmpty) continue;
+
+                    bool ok = await inventoryController.QuickTransferAsync(
+                        GameConstants.CONTAINER_BACKPACK,
+                        idx,
+                        container.ContainerId,
+                        deferServerRefresh: true);
+                    if (!ok) break;
+                    movedStacks++;
+                }
+
+                if (movedStacks > 0 && inventoryController.Service != null)
+                {
+                    await inventoryController.Service.FinishBatchTransferAsync(
+                        container.ContainerId,
+                        expectingWithdraw: false);
+                }
+            }
+            finally
+            {
+                isBatchTransferRunning = false;
+            }
+        }
+
+        private static int FindSlotMatching(InventoryContainer container, int preferredIdx, string itemCode, short quality)
+        {
+            var preferred = container.GetSlot(preferredIdx);
+            if (preferred != null && !preferred.IsEmpty && preferred.ItemCode == itemCode && preferred.Quality == quality)
+            {
+                return preferredIdx;
+            }
+            for (int i = 0; i < container.Capacity; i++)
+            {
+                var s = container.GetSlot(i);
+                if (s != null && !s.IsEmpty && s.ItemCode == itemCode && s.Quality == quality)
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
     }
 }

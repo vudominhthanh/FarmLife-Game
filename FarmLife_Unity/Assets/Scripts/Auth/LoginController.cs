@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FarmLife.Core;
 using FarmLife.Core.Network;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,9 @@ namespace FarmLife.Auth
     {
         [Header("Scene Navigation")]
         [SerializeField] private string gameSceneName = "Home";
+
+        private bool isTransitioning;
+        public bool IsTransitioning => isTransitioning;
 
         public async Task<ApiResult<AuthResponse>> LoginAsync(string usernameOrEmail, string password)
         {
@@ -52,10 +56,9 @@ namespace FarmLife.Auth
             var res = await ApiClient.Instance.PostAsync<RegisterRequest, AuthResponse>(
                 ApiEndpoints.AuthRegister, req, requireAuth: false);
 
-            if (res.IsSuccess && res.Data != null)
+            if (res.IsSuccess)
             {
-                AuthManager.SaveSession(res.Data);
-                StompClient.EnsureExists().Connect();
+                AuthManager.ClearSession();
             }
 
             return res;
@@ -69,9 +72,47 @@ namespace FarmLife.Auth
 
         public void LoadGameScene()
         {
-            if (!string.IsNullOrEmpty(gameSceneName))
+            _ = LoadGameSceneAsync();
+        }
+
+        public async Task LoadGameSceneAsync()
+        {
+            if (isTransitioning || string.IsNullOrEmpty(gameSceneName)) return;
+            isTransitioning = true;
+
+            try
             {
-                SceneManager.LoadScene(gameSceneName);
+                var loading = SessionLoadingScreen.EnsureExists();
+                await loading.ShowAsync("Đang mở nông trại...", fadeInDuration: 0.18f);
+                if (this == null || !Application.isPlaying) return;
+
+                AsyncOperation op = SceneManager.LoadSceneAsync(gameSceneName);
+                if (op != null)
+                {
+                    while (!op.isDone)
+                    {
+                        await Task.Yield();
+                        if (!Application.isPlaying) return;
+                    }
+                }
+
+                // Wait one frame for Home scene Start() / GameManager.Start() to take ownership
+                await Task.Yield();
+                if (!Application.isPlaying) return;
+
+                if (GameManager.Instance == null && SessionLoadingScreen.Instance != null)
+                {
+                    await SessionLoadingScreen.Instance.FadeOutAndHideAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[LoginController] Failed to load game scene '{gameSceneName}': {ex}");
+                SessionLoadingScreen.Instance?.HideImmediate();
+            }
+            finally
+            {
+                if (this != null) isTransitioning = false;
             }
         }
 

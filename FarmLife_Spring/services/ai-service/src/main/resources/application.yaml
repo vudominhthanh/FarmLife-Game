@@ -1,16 +1,26 @@
 server:
-  port: 8088
+  port: ${SERVER_PORT:8088}
 
 spring:
   application:
     name: ai-service
+  threads:
+    virtual:
+      enabled: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:5432/ai_db
     username: ${POSTGRES_USER:farmlife}
     password: ${POSTGRES_PASSWORD:farmlife_secret}
     hikari:
-      maximum-pool-size: 12
-      minimum-idle: 4
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:6}
+      minimum-idle: ${HIKARI_MIN_IDLE:1}
+      idle-timeout: 60000
+      keepalive-time: 30000
   jpa:
     open-in-view: false
     hibernate:
@@ -22,9 +32,8 @@ spring:
     enabled: true
     schemas: ai
     locations: classpath:db/migration
-
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}}
     consumer:
       group-id: ai-service-group
       auto-offset-reset: earliest
@@ -33,19 +42,47 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
-
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never
       chat:
-        options:
-          model: qwen2.5:7b
-          temperature: 0.4
+        model: ${AI_CHAT_MODEL:qwen2.5:1.5b}
+        temperature: 0.3
       embedding:
-        options:
-          model: nomic-embed-text
+        model: ${AI_EMBEDDING_MODEL:qwen3-embedding:0.6b}
     vectorstore:
       pgvector:
+        initialize-schema: false
+        schema-validation: false
+        schema-name: ai
+        table-name: knowledge_chunks
         index-type: HNSW
         distance-type: COSINE_DISTANCE
         dimensions: 768
+
+farmlife:
+  ai:
+    chat-model: ${AI_CHAT_MODEL:qwen2.5:1.5b}
+    embedding-model: ${AI_EMBEDDING_MODEL:qwen3-embedding:0.6b}
+    embedding-dimensions: 768
+    schedule-zone: ${AI_SCHEDULE_ZONE:Asia/Ho_Chi_Minh}
+    rag:
+      docs-location: ${AI_RAG_DOCS_LOCATION:classpath:rag/*.md}
+      top-k: 4
+      max-distance: 0.65
+      ingest-on-startup: ${AI_RAG_INGEST_ON_STARTUP:true}
+      retry-interval-ms: 60000
+    market-rumor:
+      min-percent-change: 5.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

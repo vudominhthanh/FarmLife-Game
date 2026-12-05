@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4829fe57fe75540aace4ef48a49a8e, type: 3}
+  m_Name: crop_daisy_purple
+  m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Farming.CropData
+  cropCode: crop_daisy_purple
+  displayName: Hoa Cúc Tím
+  seedItem: {fileID: 11400000, guid: a312e6e2d2e341bc3d0c24d26f276a97, type: 2}
+  harvestItem: {fileID: 11400000, guid: 480ff57d7592380de1c765cf88201eb5, type: 2}
+  seedItemCode: seed_daisy_purple
+  harvestItemCode: crop_daisy_purple
+  minYield: 1
+  maxYield: 3
+  harvestXP: 20
+  timePerStage: 5
+  stageDurationsInMinutes: 0c0000001000000014000000180000001c000000i
+  stageSprites:
+  - {fileID: 1787702821848349216, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 796682948648651217, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -899770773860251269, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -916006155761090558, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2452463249290448013, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  readySprite: {fileID: -2452463249290448013, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  witheredSprite: {fileID: 0}
+  summerStageSprites:
+  - {fileID: 3944077793916758726, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2548458913723009437, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 9194027747642905274, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 7217566067658677735, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -2244927348740355969, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  autumnStageSprites:
+  - {fileID: -9017120643372123560, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 8298131130049964944, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 6405014446194267532, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -7976964722926550285, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 2228818839263378475, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  winterStageSprites:
+  - {fileID: -1459656545413651203, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -3136342430172087279, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: 2089852907015044689, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -6892506815809577489, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  - {fileID: -8009170013725234779, guid: 51af904ca87520a49a72905326ea9c9e, type: 3}
+  allowedSeasons: 00000000010000000200000003000000i
+  canGrowInGreenhouse: 1
+  dailyWitherRiskWithoutWater: 0.35
+  stormDamageRisk: 0.15
+  regrowAfterHarvest: 0
+  regrowToStage: 3

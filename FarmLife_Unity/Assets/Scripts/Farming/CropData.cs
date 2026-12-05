@@ -37,6 +37,11 @@ namespace FarmLife.Farming
         [SerializeField] private Sprite readySprite;
         [SerializeField] private Sprite witheredSprite;
 
+        [Header("Seasonal Stage Variants (6-stage clusters)")]
+        [SerializeField] private Sprite[] summerStageSprites;
+        [SerializeField] private Sprite[] autumnStageSprites;
+        [SerializeField] private Sprite[] winterStageSprites;
+
         [Header("Season & Risk")]
         [SerializeField] private Season[] allowedSeasons = new Season[] { Season.Spring, Season.Summer, Season.Autumn };
         [SerializeField] private bool canGrowInGreenhouse = true;
@@ -77,14 +82,43 @@ namespace FarmLife.Farming
 
         public Sprite GetSpriteForStage(int stage, bool isReady, bool isWithered)
         {
+            return GetSpriteForStage(stage, isReady, isWithered, Season.Spring);
+        }
+
+        public Sprite GetSpriteForStage(int stage, bool isReady, bool isWithered, Season season)
+        {
             if (isWithered && witheredSprite != null) return witheredSprite;
-            if (isReady && readySprite != null) return readySprite;
-            if (stageSprites != null && stageSprites.Length > 0)
+
+            Sprite[] activeSprites = GetSpritesForSeason(season);
+            if (isReady)
             {
-                int idx = Mathf.Clamp(stage, 0, stageSprites.Length - 1);
-                return stageSprites[idx];
+                if (activeSprites != null && activeSprites.Length > 0 && activeSprites != stageSprites)
+                    return activeSprites[activeSprites.Length - 1];
+                if (readySprite != null) return readySprite;
+            }
+            if (activeSprites != null && activeSprites.Length > 0)
+            {
+                int idx = Mathf.Clamp(stage, 0, activeSprites.Length - 1);
+                return activeSprites[idx];
             }
             return readySprite != null ? readySprite : witheredSprite;
+        }
+
+        private Sprite[] GetSpritesForSeason(Season season)
+        {
+            switch (season)
+            {
+                case Season.Summer:
+                    if (summerStageSprites != null && summerStageSprites.Length > 0) return summerStageSprites;
+                    break;
+                case Season.Autumn:
+                    if (autumnStageSprites != null && autumnStageSprites.Length > 0) return autumnStageSprites;
+                    break;
+                case Season.Winter:
+                    if (winterStageSprites != null && winterStageSprites.Length > 0) return winterStageSprites;
+                    break;
+            }
+            return stageSprites;
         }
 
         public static CropData CreateRuntime(string code, string displayName, string seedCode, string harvestCode,

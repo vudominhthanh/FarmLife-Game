@@ -93,6 +93,7 @@ namespace FarmLife.Social
         public void RefreshUI()
         {
             if (controller?.Service == null || contentListParent == null) return;
+            EnsureListLayout();
             foreach (Transform c in contentListParent) Destroy(c.gameObject);
 
             var svc = controller.Service;
@@ -101,20 +102,20 @@ namespace FarmLife.Social
                 foreach (var r in svc.PendingRequests)
                     AddRow($"[Chờ duyệt] {r.FriendPlayerId}", "Chấp nhận", async () => await svc.AcceptFriendAsync(r.FriendPlayerId));
                 foreach (var f in svc.Friends)
-                    AddRow($"👥 Bạn bè: {f.FriendPlayerId} ({f.Status})");
+                    AddRow($"Bạn bè: {f.FriendPlayerId} ({f.Status})");
             }
             else if (activeTab == Tab.Gifts)
             {
                 foreach (var g in svc.IncomingGifts)
-                    AddRow($"🎁 Từ {g.SenderId}: {g.ItemCode} x{g.Quantity} - {g.Message}",
+                    AddRow($"Quà từ {g.SenderId}: {g.ItemCode} x{g.Quantity} - {g.Message}",
                         g.Claimed ? "Đã nhận" : "Nhận", g.Claimed ? null : async () => await svc.ClaimGiftAsync(g.GiftId));
             }
             else if (activeTab == Tab.Guild)
             {
                 if (svc.MyGuild != null)
                 {
-                    AddRow($"🏰 Bang: {svc.MyGuild.Name} (Lv.{svc.MyGuild.Level} | {svc.MyGuild.CurrentMemberCount}/{svc.MyGuild.MaxMembers})");
-                    foreach (var m in svc.GuildMembers) AddRow($"  - {m.PlayerId} [{m.Role}]");
+                    AddRow($"Bang: {svc.MyGuild.Name} (Lv.{svc.MyGuild.Level} | {svc.MyGuild.CurrentMemberCount}/{svc.MyGuild.MaxMembers})");
+                    foreach (var m in svc.GuildMembers) AddRow($"- {m.PlayerId} [{m.Role}]");
                 }
                 else
                 {
@@ -125,19 +126,92 @@ namespace FarmLife.Social
             {
                 foreach (var m in svc.ChatMessages) AddRow($"[{m.Channel}] {m.SenderId}: {m.Content}");
             }
+
+            if (contentListParent is RectTransform listRt)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
+            }
+        }
+
+        private void EnsureListLayout()
+        {
+            if (contentListParent == null) return;
+            var vlg = contentListParent.GetComponent<VerticalLayoutGroup>() ?? contentListParent.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(12, 12, 10, 10);
+            vlg.spacing = 10f;
+            vlg.childAlignment = TextAnchor.UpperLeft;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            if (contentListParent.GetComponent<ScrollRect>() == null && contentListParent.parent?.GetComponent<ScrollRect>() != null)
+            {
+                var csf = contentListParent.GetComponent<ContentSizeFitter>() ?? contentListParent.gameObject.AddComponent<ContentSizeFitter>();
+                csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+                csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            }
         }
 
         private void AddRow(string text, string btnLabel = null, System.Action onClick = null)
         {
-            var go = new GameObject("SocialRow");
-            go.transform.SetParent(contentListParent, false);
-            var txt = go.AddComponent<TextMeshProUGUI>();
+            var cardGo = new GameObject("SocialRow", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
+            cardGo.transform.SetParent(contentListParent, false);
+
+            var bg = cardGo.GetComponent<Image>();
+            bg.color = new Color(0.20f, 0.14f, 0.09f, 0.82f);
+
+            var hlg = cardGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(14, 14, 10, 10);
+            hlg.spacing = 10f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            var txtGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+            txtGo.transform.SetParent(cardGo.transform, false);
+            var txt = txtGo.GetComponent<TextMeshProUGUI>();
             txt.text = text;
-            txt.fontSize = 15;
+            txt.fontSize = 22f;
+            txt.color = new Color(0.98f, 0.94f, 0.86f, 1f);
+            txt.textWrappingMode = TextWrappingModes.Normal;
+            txt.alignment = TextAlignmentOptions.MidlineLeft;
+            if (inputField != null && inputField.textComponent != null && inputField.textComponent.font != null)
+            {
+                txt.font = inputField.textComponent.font;
+            }
+
+            var txtLe = txtGo.GetComponent<LayoutElement>();
+            txtLe.flexibleWidth = 1f;
+            txtLe.minHeight = 32f;
+
             if (onClick != null && !string.IsNullOrEmpty(btnLabel))
             {
-                var btn = go.AddComponent<Button>();
-                btn.onClick.AddListener(() => onClick());
+                var btnGo = new GameObject("ActionBtn", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+                btnGo.transform.SetParent(cardGo.transform, false);
+                btnGo.GetComponent<Image>().color = new Color(0.24f, 0.62f, 0.30f, 1f);
+                var btnLe = btnGo.GetComponent<LayoutElement>();
+                btnLe.minWidth = 104f;
+                btnLe.preferredHeight = 38f;
+
+                var btnTxtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                btnTxtGo.transform.SetParent(btnGo.transform, false);
+                var bRt = btnTxtGo.GetComponent<RectTransform>();
+                bRt.anchorMin = Vector2.zero;
+                bRt.anchorMax = Vector2.one;
+                bRt.offsetMin = Vector2.zero;
+                bRt.offsetMax = Vector2.zero;
+                var bTxt = btnTxtGo.GetComponent<TextMeshProUGUI>();
+                bTxt.text = btnLabel;
+                bTxt.fontSize = 20f;
+                bTxt.color = Color.white;
+                bTxt.alignment = TextAlignmentOptions.Center;
+                if (txt.font != null) bTxt.font = txt.font;
+
+                btnGo.GetComponent<Button>().onClick.AddListener(() => onClick());
             }
         }
     }

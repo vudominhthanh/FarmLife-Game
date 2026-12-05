@@ -16,6 +16,7 @@ using FarmLife.Social;
 using FarmLife.TimeSystem;
 using FarmLife.Trading;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FarmLife.Core
 {
@@ -67,19 +68,84 @@ namespace FarmLife.Core
         private async void Start()
         {
             BindSceneViewsAndUI();
+            await InitializeSessionAsync();
+        }
 
-            if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode)
+        private void OnDestroy()
+        {
+            GameEvents.OnTimeAdvanced -= HandleSpoilageOnTimeAdvance;
+            GameEvents.OnDayChanged -= HandleDayChanged;
+            if (Instance == this) Instance = null;
+        }
+
+        private async Task InitializeSessionAsync()
+        {
+            bool isOnline = AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode;
+            SessionLoadingScreen loading = SessionLoadingScreen.Instance;
+
+            if (isOnline)
             {
-                await SyncSessionFromBackendAsync();
+                loading = SessionLoadingScreen.EnsureExists();
+                if (!loading.IsShowing)
+                {
+                    loading.ShowImmediate("Đang tải dữ liệu người chơi...");
+                }
+                else
+                {
+                    loading.SetStatus("Đang tải dữ liệu người chơi...");
+                }
+
+                bool ok = await SyncSessionFromBackendAsync();
+                if (this == null || !Application.isPlaying) return;
+
+                if (!ok)
+                {
+                    loading.ShowError(
+                        "Không thể tải dữ liệu người chơi từ máy chủ. Vui lòng kiểm tra kết nối.",
+                        onRetry: () => { _ = InitializeSessionAsync(); },
+                        onOffline: () =>
+                        {
+                            StompClient.Instance?.ClearSubscriptions();
+                            StompClient.Instance?.Disconnect();
+                            AuthManager.EnterOfflineGuestMode(AuthManager.DisplayName);
+                            LoadOfflineSession();
+                            if (loading != null) _ = loading.FadeOutAndHideAsync();
+                        },
+                        onBackToLogin: () =>
+                        {
+                            StompClient.Instance?.ClearSubscriptions();
+                            StompClient.Instance?.Disconnect();
+                            AuthManager.ClearSession();
+                            SessionLoadingScreen.Instance?.HideImmediate();
+                            PauseManager.Instance?.ClearAllPauses();
+                            Destroy(gameObject);
+                            SceneManager.LoadScene("Login");
+                        }
+                    );
+                    return;
+                }
+
+                loading.SetStatus("Hoàn tất!");
+                await loading.FadeOutAndHideAsync();
             }
             else
             {
-                if (!SaveSvc.LoadLocal(LevelController.Profile, LevelController.Wallet, TimeCtrl, InventoryCtrl, AreaUnlockSvc))
+                LoadOfflineSession();
+                if (loading != null && loading.IsShowing)
                 {
-                    SeedOfflineStarterInventory();
+                    loading.SetStatus("Hoàn tất!");
+                    await loading.FadeOutAndHideAsync();
                 }
-                GameEvents.TriggerSessionReady();
             }
+        }
+
+        private void LoadOfflineSession()
+        {
+            if (!SaveSvc.LoadLocal(LevelController.Profile, LevelController.Wallet, TimeCtrl, InventoryCtrl, AreaUnlockSvc))
+            {
+                SeedOfflineStarterInventory();
+            }
+            GameEvents.TriggerSessionReady();
         }
 
         private void InitializeCoreSystems()
@@ -89,6 +155,11 @@ namespace FarmLife.Core
             ApiClient.EnsureExists();
             StompClient.EnsureExists();
             TimeCtrl = TimeController.EnsureExists();
+            if (FindAnyObjectByType<FarmLife.TimeSystem.DayNightLighting>(FindObjectsInactive.Include) == null)
+            {
+                var dnGo = new GameObject("DayNightCanvas");
+                dnGo.AddComponent<FarmLife.TimeSystem.DayNightLighting>();
+            }
             SaveSvc = new SaveService();
             AreaUnlockSvc = new AreaUnlockService();
             if (FindAnyObjectByType<FarmLife.HUD.FarmLifeWindowRouter>(FindObjectsInactive.Include) == null)
@@ -131,8 +202,10 @@ namespace FarmLife.Core
             AnimalCtrl = GetOrAdd<AnimalBarnController>();
 
             GameEvents.OnTimeAdvanced += HandleSpoilageOnTimeAdvance;
-            GameEvents.OnDayChanged += (_, _, _) => AutoSaveIfEnabled();
+            GameEvents.OnDayChanged += HandleDayChanged;
         }
+
+        private void HandleDayChanged(int day, Season season, int year) => AutoSaveIfEnabled();
 
         private T GetOrAdd<T>() where T : Component => GetComponent<T>() ?? gameObject.AddComponent<T>();
 
@@ -195,40 +268,62 @@ namespace FarmLife.Core
             FindAnyObjectByType<BuildingQuickBarUI>(FindObjectsInactive.Include)?.BindAllButtons();
         }
 
-        public async Task SyncSessionFromBackendAsync()
+        public async Task<bool> SyncSessionFromBackendAsync()
         {
-            StompClient.Instance.Connect();
-            InventoryCtrl.Service.RegisterRealtimeHandlers();
-            FarmingCtrl.Service.RegisterRealtimeHandlers();
-            MerchantCtrl.Service.RegisterRealtimeHandlers();
-
-            await InventoryCtrl.Service.FetchCatalogAsync();
-
-            await Task.WhenAll(
-                LevelController.LoadFromBackendAsync(),
-                EnergyCtrl.SyncFromBackendAsync(),
-                InventoryCtrl.Service.FetchInventoryAsync(),
-                InventoryCtrl.Service.FetchMailboxAsync(),
-                FarmingCtrl.Service.FetchMyFarmAsync(),
-                QuestCtrl.Service.RefreshQuestsAsync(),
-                SettingsCtrl.LoadFromBackendAsync()
-            );
-
-            if (FarmingCtrl.Service.ActiveFarm != null)
+            try
             {
-                TimeCtrl.SyncFarmSeasonAndWeather(FarmingCtrl.Service.ActiveFarm.Season, FarmingCtrl.Service.ActiveFarm.Weather);
+                SessionLoadingScreen.Instance?.SetStatus("Đang kết nối máy chủ...");
+                StompClient.Instance.Connect();
+                InventoryCtrl.Service.RegisterRealtimeHandlers();
+                FarmingCtrl.Service.RegisterRealtimeHandlers();
+                MerchantCtrl.Service.RegisterRealtimeHandlers();
+
+                await InventoryCtrl.Service.FetchCatalogAsync();
+                if (this == null || !Application.isPlaying) return false;
+
+                SessionLoadingScreen.Instance?.SetStatus("Đang tải hồ sơ, túi đồ & nông trại...");
+                var levelTask = LevelController.LoadFromBackendAsync();
+                var energyTask = EnergyCtrl.SyncFromBackendAsync();
+                var invTask = InventoryCtrl.Service.FetchInventoryAsync();
+                var mailTask = InventoryCtrl.Service.FetchMailboxAsync();
+                var farmTask = FarmingCtrl.Service.FetchMyFarmAsync();
+                var questTask = QuestCtrl.Service.RefreshQuestsAsync();
+                var settingsTask = SettingsCtrl.LoadFromBackendAsync();
+
+                await Task.WhenAll(levelTask, energyTask, invTask, mailTask, farmTask, questTask, settingsTask);
+                if (this == null || !Application.isPlaying) return false;
+
+                if (FarmingCtrl.Service.ActiveFarm != null)
+                {
+                    TimeCtrl.SyncFarmSeasonAndWeather(FarmingCtrl.Service.ActiveFarm.Season, FarmingCtrl.Service.ActiveFarm.Weather);
+                }
+
+                SessionLoadingScreen.Instance?.SetStatus("Đang đồng bộ kho, máy chế biến & chợ...");
+                await Task.WhenAll(
+                    InventoryCtrl.Service.FetchContainersFromServerAsync(),
+                    ProductionCtrl.Service.LoadMachineAndQueueAsync(),
+                    MerchantCtrl.RefreshMarketPricesAsync(),
+                    VillagerCtrl.RefreshOrdersAsync()
+                );
+                if (this == null || !Application.isPlaying) return false;
+
+                bool coreLoaded = levelTask.Result && invTask.Result && farmTask.Result != null;
+                if (!coreLoaded)
+                {
+                    Debug.LogWarning($"[GameManager] Core backend sync incomplete (profile={levelTask.Result}, inventory={invTask.Result}, farm={farmTask.Result != null}).");
+                    return false;
+                }
+
+                ProductionCtrl.SyncFromServer();
+                FarmingCtrl.SyncPlotsFromServer();
+                GameEvents.TriggerSessionReady();
+                return true;
             }
-
-            await Task.WhenAll(
-                InventoryCtrl.Service.FetchContainersFromServerAsync(),
-                ProductionCtrl.Service.LoadMachineAndQueueAsync(),
-                MerchantCtrl.RefreshMarketPricesAsync(),
-                VillagerCtrl.RefreshOrdersAsync()
-            );
-
-            ProductionCtrl.SyncFromServer();
-            FarmingCtrl.SyncPlotsFromServer();
-            GameEvents.TriggerSessionReady();
+            catch (Exception ex)
+            {
+                Debug.LogError($"[GameManager] SyncSessionFromBackendAsync failed: {ex}");
+                return false;
+            }
         }
 
         private void SeedOfflineStarterInventory()

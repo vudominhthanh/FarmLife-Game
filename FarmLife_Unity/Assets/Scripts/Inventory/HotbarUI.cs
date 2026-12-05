@@ -23,6 +23,8 @@ namespace FarmLife.Inventory
             {
                 if (slotViews[i] != null)
                 {
+                    slotViews[i].OnSlotClicked -= HandleSlotClicked;
+                    slotViews[i].OnSlotClicked += HandleSlotClicked;
                     slotViews[i].OnItemDroppedOnSlot -= HandleDrop;
                     slotViews[i].OnItemDroppedOnSlot += HandleDrop;
                 }
@@ -90,6 +92,11 @@ namespace FarmLife.Inventory
             {
                 if (slotViews[i] != null) slotViews[i].SetSelected(i == selectedIndex);
             }
+        }
+
+        private void HandleSlotClicked(string containerId, int slotIndex)
+        {
+            controller?.SelectHotbarSlot(slotIndex);
         }
 
         private void HandleDrop(string fromCont, int fromSlot, string toCont, int toSlot)

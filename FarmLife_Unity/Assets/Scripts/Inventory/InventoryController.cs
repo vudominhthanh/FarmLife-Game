@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using FarmLife.Core;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -89,6 +90,13 @@ namespace FarmLife.Inventory
             return remaining < qty;
         }
 
+        private static bool IsPlacedServerContainer(string containerId)
+        {
+            return containerId == GameConstants.CONTAINER_CHEST
+                || containerId == GameConstants.CONTAINER_SILO
+                || containerId == GameConstants.CONTAINER_STORAGE;
+        }
+
         public bool TransferItem(string fromContainerId, int fromSlotIndex, string toContainerId, int toSlotIndex)
         {
             if (service == null) return false;
@@ -98,7 +106,7 @@ namespace FarmLife.Inventory
 
             var sourceSlot = fromContainer.GetSlot(fromSlotIndex);
             var targetSlot = toContainer.GetSlot(toSlotIndex);
-            if (sourceSlot == null || sourceSlot.IsEmpty) return false;
+            if (sourceSlot == null || sourceSlot.IsEmpty || targetSlot == null) return false;
 
             var def = sourceSlot.Definition ?? service.GetOrCreateDefinition(sourceSlot.ItemCode);
             if (def == null) return false;
@@ -109,9 +117,21 @@ namespace FarmLife.Inventory
                 return false;
             }
 
+            bool isOnline = FarmLife.Core.Network.AuthManager.IsLoggedIn && !FarmLife.Core.Network.AuthManager.IsOfflineMode;
+
             if (fromContainerId == toContainerId)
             {
-                if (!targetSlot.IsEmpty && targetSlot.ItemCode == sourceSlot.ItemCode && def.IsStackable)
+                if (fromSlotIndex == toSlotIndex) return false;
+
+                if (isOnline && IsPlacedServerContainer(fromContainerId))
+                {
+                    GameEvents.TriggerNotification("Không thể đổi vị trí trong kho", "Hãy kéo vật phẩm về Túi đồ rồi thả vào ô mong muốn.");
+                    fromContainer.NotifyChanged();
+                    GameEvents.TriggerContainerChanged(fromContainerId);
+                    return false;
+                }
+
+                if (!targetSlot.IsEmpty && targetSlot.ItemCode == sourceSlot.ItemCode && def.IsStackable && targetSlot.Quality == sourceSlot.Quality)
                 {
                     int remainder = targetSlot.Add(sourceSlot.Amount);
                     if (remainder == 0) sourceSlot.Clear();
@@ -130,23 +150,39 @@ namespace FarmLife.Inventory
                 return true;
             }
 
+            if (isOnline && IsPlacedServerContainer(fromContainerId) && IsPlacedServerContainer(toContainerId))
+            {
+                GameEvents.TriggerNotification("Chuyển qua Túi đồ", "Vui lòng rút vật phẩm về Túi đồ trước khi chuyển sang kho khác.");
+                return false;
+            }
+
             string movedCode = sourceSlot.ItemCode;
             int movedAmount = sourceSlot.Amount;
             short movedQuality = sourceSlot.Quality;
+            int actuallyMoved;
 
             if (targetSlot.IsEmpty)
             {
                 toContainer.SetSlot(toSlotIndex, sourceSlot.Clone());
                 sourceSlot.Clear();
+                actuallyMoved = movedAmount;
             }
-            else if (targetSlot.ItemCode == sourceSlot.ItemCode && def.IsStackable && !targetSlot.IsFull)
+            else if (targetSlot.ItemCode == sourceSlot.ItemCode && def.IsStackable && !targetSlot.IsFull && targetSlot.Quality == sourceSlot.Quality)
             {
                 int remainder = targetSlot.Add(sourceSlot.Amount);
+                actuallyMoved = movedAmount - remainder;
+                if (actuallyMoved <= 0) return false;
                 if (remainder == 0) sourceSlot.Clear();
-                else sourceSlot.Remove(sourceSlot.Amount - remainder);
+                else sourceSlot.Remove(actuallyMoved);
             }
             else
             {
+                if (isOnline && (IsPlacedServerContainer(fromContainerId) || IsPlacedServerContainer(toContainerId)))
+                {
+                    GameEvents.TriggerNotification("Ô đích đã có vật phẩm", "Vui lòng thả vào ô trống hoặc ô chứa cùng vật phẩm.");
+                    return false;
+                }
+
                 var targetDef = targetSlot.Definition ?? service.GetOrCreateDefinition(targetSlot.ItemCode);
                 if (targetDef != null && !fromContainer.CanAcceptItem(targetDef))
                 {
@@ -157,18 +193,42 @@ namespace FarmLife.Inventory
                 var temp = sourceSlot.Clone();
                 fromContainer.SetSlot(fromSlotIndex, targetSlot.Clone());
                 toContainer.SetSlot(toSlotIndex, temp);
+                actuallyMoved = movedAmount;
             }
 
             fromContainer.NotifyChanged();
             toContainer.NotifyChanged();
             GameEvents.TriggerContainerChanged(fromContainerId);
             GameEvents.TriggerContainerChanged(toContainerId);
-            SyncTransferOnline(fromContainerId, fromSlotIndex, toContainerId, toSlotIndex, movedCode, movedAmount, movedQuality);
+            _ = SyncTransferOnlineAsync(fromContainerId, fromSlotIndex, toContainerId, toSlotIndex, movedCode, actuallyMoved, movedQuality, false);
             return true;
         }
 
         public bool QuickTransfer(string fromContainerId, int fromSlotIndex, string toContainerId)
         {
+            if (!TryApplyQuickTransferLocal(fromContainerId, fromSlotIndex, toContainerId, out string itemCode, out int qty, out short quality))
+            {
+                return false;
+            }
+            _ = SyncTransferOnlineAsync(fromContainerId, fromSlotIndex, toContainerId, -1, itemCode, qty, quality, false);
+            return true;
+        }
+
+        public async Task<bool> QuickTransferAsync(string fromContainerId, int fromSlotIndex, string toContainerId, bool deferServerRefresh = false)
+        {
+            if (!TryApplyQuickTransferLocal(fromContainerId, fromSlotIndex, toContainerId, out string itemCode, out int qty, out short quality))
+            {
+                return false;
+            }
+            return await SyncTransferOnlineAsync(fromContainerId, fromSlotIndex, toContainerId, -1, itemCode, qty, quality, deferServerRefresh);
+        }
+
+        private bool TryApplyQuickTransferLocal(string fromContainerId, int fromSlotIndex, string toContainerId, out string movedCode, out int actuallyMoved, out short movedQual)
+        {
+            movedCode = null;
+            actuallyMoved = 0;
+            movedQual = 100;
+
             if (service == null) return false;
             var fromContainer = service.GetContainer(fromContainerId);
             var toContainer = service.GetContainer(toContainerId);
@@ -184,23 +244,25 @@ namespace FarmLife.Inventory
                 return false;
             }
 
-            string movedCode = slot.ItemCode;
+            movedCode = slot.ItemCode;
             int movedQty = slot.Amount;
-            short movedQual = slot.Quality;
+            movedQual = slot.Quality;
 
             int remaining = toContainer.AddItem(def, slot.Amount, slot.Quality);
-            if (remaining == 0) slot.Clear();
-            else slot.Remove(slot.Amount - remaining);
+            actuallyMoved = movedQty - remaining;
+            if (actuallyMoved <= 0)
+            {
+                GameEvents.TriggerNotification("Kho đã đầy", $"{toContainer.ContainerType} không còn đủ chỗ chứa!");
+                return false;
+            }
 
-            int actuallyMoved = movedQty - remaining;
+            if (remaining == 0) slot.Clear();
+            else slot.Remove(actuallyMoved);
+
             fromContainer.NotifyChanged();
             toContainer.NotifyChanged();
             GameEvents.TriggerContainerChanged(fromContainerId);
             GameEvents.TriggerContainerChanged(toContainerId);
-            if (actuallyMoved > 0)
-            {
-                SyncTransferOnline(fromContainerId, fromSlotIndex, toContainerId, -1, movedCode, actuallyMoved, movedQual);
-            }
             return true;
         }
 
@@ -212,22 +274,23 @@ namespace FarmLife.Inventory
             }
         }
 
-        private void SyncTransferOnline(string fromCont, int fromSlot, string toCont, int toSlot, string itemCode, int qty, short quality)
+        private async Task<bool> SyncTransferOnlineAsync(string fromCont, int fromSlot, string toCont, int toSlot, string itemCode, int qty, short quality, bool deferFullRefresh)
         {
-            if (!FarmLife.Core.Network.AuthManager.IsLoggedIn || FarmLife.Core.Network.AuthManager.IsOfflineMode || service == null) return;
+            if (!FarmLife.Core.Network.AuthManager.IsLoggedIn || FarmLife.Core.Network.AuthManager.IsOfflineMode || service == null) return true;
             bool isFromBag = fromCont == GameConstants.CONTAINER_BACKPACK;
-            bool isToContainer = toCont == GameConstants.CONTAINER_CHEST || toCont == GameConstants.CONTAINER_SILO || toCont == GameConstants.CONTAINER_STORAGE;
+            bool isToContainer = IsPlacedServerContainer(toCont);
             bool isToBag = toCont == GameConstants.CONTAINER_BACKPACK;
-            bool isFromContainer = fromCont == GameConstants.CONTAINER_CHEST || fromCont == GameConstants.CONTAINER_SILO || fromCont == GameConstants.CONTAINER_STORAGE;
+            bool isFromContainer = IsPlacedServerContainer(fromCont);
 
             if (isFromBag && isToContainer)
             {
-                _ = service.TransferContainerServerAsync(toCont, itemCode, qty, true, quality, toSlot >= 0 ? (int?)toSlot : null);
+                return await service.TransferContainerServerAsync(toCont, itemCode, qty, true, quality, toSlot >= 0 ? (int?)toSlot : null, deferFullRefresh);
             }
-            else if (isFromContainer && isToBag)
+            if (isFromContainer && isToBag)
             {
-                _ = service.TransferContainerServerAsync(fromCont, itemCode, qty, false, quality, null);
+                return await service.TransferContainerServerAsync(fromCont, itemCode, qty, false, quality, null, deferFullRefresh);
             }
+            return true;
         }
 
         public void AdvanceSpoilageTick(int gameMinutes)
