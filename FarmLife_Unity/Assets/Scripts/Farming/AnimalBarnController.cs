@@ -3,9 +3,15 @@ using System.Threading.Tasks;
 using FarmLife.Core;
 using FarmLife.Core.Network;
 using UnityEngine;
+using Newtonsoft.Json;
 
 namespace FarmLife.Farming
 {
+    public class BuyAnimalRequest
+    {
+        [JsonProperty("animalTypeCode")] public string AnimalTypeCode;
+    }
+
     public class AnimalBarnController : MonoBehaviour
     {
         public List<AnimalResponse> Animals { get; private set; } = new();
@@ -13,13 +19,48 @@ namespace FarmLife.Farming
         public async Task LoadAnimalsAsync()
         {
             string farmId = AuthManager.FarmId;
-            if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode || string.IsNullOrEmpty(farmId) || ApiClient.Instance == null) return;
+            if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode || string.IsNullOrEmpty(farmId)) return;
 
-            var res = await ApiClient.Instance.GetAsync<List<AnimalResponse>>(ApiEndpoints.FarmAnimals(farmId));
+            var res = await ApiClient.EnsureExists().GetAsync<List<AnimalResponse>>(ApiEndpoints.FarmAnimals(farmId));
             if (res.IsSuccess && res.Data != null)
             {
                 Animals = res.Data;
             }
+        }
+
+        public async Task<bool> BuyAnimalAsync(string animalTypeCode)
+        {
+            string farmId = AuthManager.FarmId;
+            if (string.IsNullOrEmpty(farmId)) return false;
+            var body = new BuyAnimalRequest { AnimalTypeCode = animalTypeCode };
+            var res = await ApiClient.EnsureExists().PostAsync<BuyAnimalRequest, AnimalResponse>(
+                $"/api/v1/farms/{farmId}/animals/buy", body);
+            if (res.IsSuccess && res.Data != null)
+            {
+                GameEvents.TriggerNotification("Chăn nuôi", $"Đang mua {res.Data.Name}, chờ trừ vàng...");
+                await Task.Delay(1500);
+                await LoadAnimalsAsync();
+                return true;
+            }
+            GameEvents.TriggerNotification("Không thể mua", res.FriendlyErrorMessage);
+            return false;
+        }
+
+        public async Task<bool> FeedHousingAsync(string animalTypeCode)
+        {
+            string farmId = AuthManager.FarmId;
+            if (string.IsNullOrEmpty(farmId)) return false;
+            var res = await ApiClient.EnsureExists().PostAsync<object, List<AnimalResponse>>(
+                $"/api/v1/farms/{farmId}/animals/housing/{animalTypeCode}/feed-all", null);
+            if (res.IsSuccess && res.Data != null)
+            {
+                GameEvents.TriggerNotification("Máng ăn", "Đã đổ đầy thức ăn cho cả chuồng.");
+                await Task.Delay(1500);
+                await LoadAnimalsAsync();
+                return true;
+            }
+            GameEvents.TriggerNotification("Không thể cho ăn", res.FriendlyErrorMessage);
+            return false;
         }
 
         public async Task<bool> FeedAnimalAsync(string animalId)

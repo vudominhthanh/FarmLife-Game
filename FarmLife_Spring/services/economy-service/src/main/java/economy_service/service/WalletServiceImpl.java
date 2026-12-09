@@ -56,4 +56,26 @@ public class WalletServiceImpl implements WalletService {
         transactionRepository.save(tx);
         log.info("Updated wallet for player {}: delta={}, newBalance={}, reason={}", playerId, amount, newBalance, reason);
     }
+
+    @Override
+    @Transactional
+    public boolean spendGold(UUID playerId, long amount, String reason) {
+        Wallet wallet = walletRepository.findByPlayerId(playerId).orElse(null);
+        if (wallet == null || wallet.getCoins() < amount) return false;
+        long newBalance = wallet.getCoins() - amount;
+        wallet.setCoins(newBalance);
+        walletRepository.save(wallet);
+        WalletTransaction tx = WalletTransaction.builder()
+                .walletId(wallet.getWalletId())
+                .currency(CurrencyType.COIN)
+                .amount(-amount)
+                .type(WalletTransactionType.SPEND)
+                .balanceAfter(newBalance)
+                .refType(reason)
+                .refId(UUID.randomUUID())
+                .build();
+        transactionRepository.save(tx);
+        log.info("Spent wallet for player {}: amount={}, newBalance={}, reason={}", playerId, amount, newBalance, reason);
+        return true;
+    }
 }

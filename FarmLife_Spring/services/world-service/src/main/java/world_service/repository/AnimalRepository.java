@@ -11,4 +11,8 @@ public interface AnimalRepository extends JpaRepository<Animal, UUID> {
     List<Animal> findAllByPlayerId(UUID playerId);
     List<Animal> findAllByHousing_ObjectId(UUID housingObjectId);
     Optional<Animal> findByFeedingReservationId(UUID reservationId);
+
+    List<Animal> findAllByPlayerIdAndAnimalType_AnimalTypeCode(UUID playerId, String animalTypeCode);
+    List<Animal> findAllByFeedingReservationId(UUID reservationId);
+    long countByHousing_ObjectId(UUID housingObjectId);
 }

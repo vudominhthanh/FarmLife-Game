@@ -20,10 +20,6 @@ using UnityEngine.SceneManagement;
 
 namespace FarmLife.Core
 {
-    /// <summary>
-    /// Central Feature-based Coordinator replacing the monolithic GameBootstrapper.
-    /// Initializes Core Network, Feature Controllers, binds UI panels, and runs initial Backend sync.
-    /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -76,6 +72,43 @@ namespace FarmLife.Core
             GameEvents.OnTimeAdvanced -= HandleSpoilageOnTimeAdvance;
             GameEvents.OnDayChanged -= HandleDayChanged;
             if (Instance == this) Instance = null;
+        }
+
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+        }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Login") return;
+            BindSceneViewsAndUI();
+            PlacePlayerAtSpawn();
+        }
+
+        private void PlacePlayerAtSpawn()
+        {
+            string spawnId = ScenePortal.ConsumePendingSpawnId();
+            if (string.IsNullOrEmpty(spawnId)) return;
+            var player = FindAnyObjectByType<PlayerMovement>();
+            if (player == null) return;
+            foreach (var spawn in FindObjectsByType<SpawnPoint>(FindObjectsInactive.Include))
+            {
+                if (spawn.SpawnId != spawnId) continue;
+                player.transform.position = spawn.transform.position;
+                var rb = player.GetComponent<Rigidbody2D>();
+                if (rb != null)
+                {
+                    rb.position = spawn.transform.position;
+                    rb.linearVelocity = Vector2.zero;
+                }
+                return;
+            }
         }
 
         private async Task InitializeSessionAsync()

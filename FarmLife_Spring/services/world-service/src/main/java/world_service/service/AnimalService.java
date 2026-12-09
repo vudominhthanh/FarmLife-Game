@@ -12,4 +12,7 @@ public interface AnimalService {
     AnimalResponse feedAnimal(UUID farmId, UUID animalId, UUID playerId);
     CollectProductResponse collectProduct(UUID farmId, UUID animalId, UUID playerId);
     void handleFeedingReservationResolved(ReservationResolvedEvent event);
+
+    AnimalResponse buyAnimal(UUID farmId, String animalTypeCode, UUID playerId);
+    List<AnimalResponse> feedHousing(UUID farmId, String animalTypeCode, UUID playerId);
 }
