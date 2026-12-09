@@ -28,7 +28,7 @@ Dự án được tổ chức dưới dạng monorepo gồm:
 - **NPC AI với FSM & Trí nhớ:** 3 NPC (`npc_merchant_lily`, `npc_blacksmith_gorn`, `npc_mayor_elder`) có lịch trình trạng thái (`IDLE`, `WORKING`, `TRADING`, `SLEEPING`), lưu trí nhớ hội thoại và điểm thân thiết riêng với từng người chơi (`STRANGER` → `ACQUAINTANCE` → `FRIEND` → `CLOSE_FRIEND`).
 - **Sinh nhiệm vụ AI & Guardrail Clamping:** Tạo trước bộ nhiệm vụ theo cấp độ và phong cách chơi (`pregenerated_quests`) ở background; mọi số lượng mục tiêu và phần thưởng từ LLM đều được ép trần an toàn (`Math.clamp`) theo `quest_generation_rules`.
 
-### 🌐 Multiplayer, Cộng đồng, Media & Analytics
+### 🌐 Multiplayer, Cộng đồng, Media & Analytics (In-Process)
 - **Realtime WebSocket STOMP (`realtime-service` + Redis Pub/Sub):** Đẩy cập nhật túi đồ, nông trại, giá thị trường và tin nhắn chat theo thời gian thực qua `/ws-farmlife`.
 - **Xã hội & Nhiệm vụ (`social-quest-service`):** Nhiệm vụ tĩnh/AI, thành tựu, kết bạn, tặng quà, bang hội, World/Guild chat (bảng `chat_messages` phân vùng theo tháng), phân quyền nông trại Co-op.
 - **Media Pipeline (`media-service` + MinIO):** Cấp Pre-signed URL upload qua 3 buckets (`farmlife-catalog`, `farmlife-user`, `farmlife-temp`), kiểm tra chữ ký MIME bằng Apache Tika và chuyển đổi ảnh WebP bằng Scrimage.
@@ -182,20 +182,20 @@ Tạo hoặc kiểm tra file `FarmLife_Spring/.env` trước khi chạy Docker C
 
 ```env
 # PostgreSQL
-POSTGRES_USER=farmlife
-POSTGRES_PASSWORD=farmlife_secret
+POSTGRES_USER=
+POSTGRES_PASSWORD=
 
 # MinIO Object Storage
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin
+MINIO_ROOT_USER=
+MINIO_ROOT_PASSWORD=
 MINIO_PUBLIC_ENDPOINT=http://localhost:9000
 
 # Security / JWT (tối thiểu 256-bit / 32 ký tự)
-JWT_SECRET=FarmLifeSuperSecretKeyForJwtSigningMustBeAtLeast256BitsLong2026!
+JWT_SECRET=
 JWT_EXPIRATION_MS=86400000
 
 # AI Service (Ollama trên máy host)
-OLLAMA_BASE_URL=http://host.docker.internal:11434
+OLLAMA_BASE_URL=
 AI_CHAT_MODEL=qwen2.5:1.5b
 AI_EMBEDDING_MODEL=qwen3-embedding:0.6b
 GEMINI_API_KEY=
