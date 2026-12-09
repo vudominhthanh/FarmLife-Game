@@ -182,20 +182,20 @@ Tạo hoặc kiểm tra file `FarmLife_Spring/.env` trước khi chạy Docker C
 
 ```env
 # PostgreSQL
-POSTGRES_USER=farmlife
-POSTGRES_PASSWORD=farmlife_secret
+POSTGRES_USER=
+POSTGRES_PASSWORD=
 
 # MinIO Object Storage
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin
+MINIO_ROOT_USER=
+MINIO_ROOT_PASSWORD=
 MINIO_PUBLIC_ENDPOINT=http://localhost:9000
 
 # Security / JWT (tối thiểu 256-bit / 32 ký tự)
-JWT_SECRET=FarmLifeSuperSecretKeyForJwtSigningMustBeAtLeast256BitsLong2026!
+JWT_SECRET=
 JWT_EXPIRATION_MS=86400000
 
 # AI Service (Ollama trên máy host)
-OLLAMA_BASE_URL=http://host.docker.internal:11434
+OLLAMA_BASE_URL=
 AI_CHAT_MODEL=qwen2.5:1.5b
 AI_EMBEDDING_MODEL=qwen3-embedding:0.6b
 GEMINI_API_KEY=
