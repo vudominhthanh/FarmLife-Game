@@ -1861,10 +1861,10 @@ TextureImporter:
       name: buildings_21
       rect:
         serializedVersion: 2
-        x: 207
-        y: 945
-        width: 17
-        height: 15
+        x: 208
+        y: 946
+        width: 15
+        height: 13
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1883,10 +1883,10 @@ TextureImporter:
       name: buildings_22
       rect:
         serializedVersion: 2
-        x: 223
-        y: 945
-        width: 17
-        height: 15
+        x: 224
+        y: 946
+        width: 15
+        height: 13
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1905,10 +1905,10 @@ TextureImporter:
       name: buildings_23
       rect:
         serializedVersion: 2
-        x: 239
-        y: 945
-        width: 16
-        height: 15
+        x: 240
+        y: 946
+        width: 14
+        height: 13
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1927,10 +1927,10 @@ TextureImporter:
       name: buildings_24
       rect:
         serializedVersion: 2
-        x: 255
-        y: 945
-        width: 17
-        height: 15
+        x: 256
+        y: 946
+        width: 15
+        height: 13
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
