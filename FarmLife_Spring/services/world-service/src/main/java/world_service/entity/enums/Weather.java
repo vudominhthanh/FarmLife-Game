@@ -4,5 +4,6 @@ public enum Weather {
     SUNNY,
     RAINY,
     CLOUDY,
-    STORMY
+    STORMY,
+    SNOW,
 }

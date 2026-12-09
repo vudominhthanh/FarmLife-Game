@@ -13,7 +13,8 @@ namespace FarmLife.Core
         Sunny = 0,
         Rainy = 1,
         Stormy = 2,
-        Snow = 3
+        Snow = 3,
+        Cloudy = 4
     }
 
     public enum ItemType
@@ -33,12 +34,12 @@ namespace FarmLife.Core
     public enum ToolType
     {
         None = 0,
-        Hoe = 1,         // Cuốc đất
-        WateringCan = 2, // Bình tưới
-        Sickle = 3,      // Liềm gặt
-        Axe = 4,         // Rìu
-        Pickaxe = 5,     // Cuốc đá
-        FishingRod = 6   // Cần câu
+        Hoe = 1,        
+        WateringCan = 2,
+        Sickle = 3,      
+        Axe = 4,        
+        Pickaxe = 5,     
+        FishingRod = 6  
     }
 
     public enum SoilState
@@ -56,8 +57,8 @@ namespace FarmLife.Core
         Backpack = 0,
         Hotbar = 1,
         Chest = 2,
-        Silo = 3,          // Chỉ chứa nông sản thu hoạch (chống hỏng)
-        Storage = 4,       // Nhà kho chứa cá, vật nuôi, dụng cụ, hạt giống
+        Silo = 3,          
+        Storage = 4,     
         MachineInput = 5,
         MachineOutput = 6
     }

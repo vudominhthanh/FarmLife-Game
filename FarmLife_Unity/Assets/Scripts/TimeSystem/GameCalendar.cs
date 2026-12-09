@@ -74,8 +74,6 @@ namespace FarmLife.TimeSystem
                     GameEvents.TriggerSeasonChanged(currentSeason);
                 }
 
-                currentWeather = GenerateWeatherForSeason(currentSeason);
-                GameEvents.TriggerWeatherChanged(currentWeather);
                 GameEvents.TriggerDayChanged(currentDay, currentSeason, currentYear);
             }
 

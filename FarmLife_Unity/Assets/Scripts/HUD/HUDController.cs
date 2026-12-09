@@ -104,7 +104,7 @@ namespace FarmLife.HUD
             float pct = requiredXp > 0 ? Mathf.Clamp01((float)currentXp / requiredXp) * 100f : 0f;
             if (levelText != null)
             {
-                levelText.text = xpPercentText == null ? $"Lv.{level} ({pct:0}%)" : $"Lv.{level}";
+                levelText.text = xpPercentText == null ? $"{level} ({pct:0}%)" : $"{level}";
             }
             if (xpPercentText != null) xpPercentText.text = $"{pct:0}% ({currentXp}/{requiredXp})";
             if (xpSlider != null) { xpSlider.maxValue = Mathf.Max(1, requiredXp); xpSlider.value = currentXp; }
@@ -126,6 +126,7 @@ namespace FarmLife.HUD
                     WeatherType.Rainy => "🌧️ Mưa",
                     WeatherType.Stormy => "⛈️ Bão",
                     WeatherType.Snow => "❄️ Tuyết",
+                    WeatherType.Cloudy => "☁️ Nhiều mây",
                     _ => "☀️ Nắng"
                 };
             }
