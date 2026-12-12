@@ -281,6 +281,7 @@ public class EconomyInventoryService {
         );
 
         List<InventorySlotDelta> deltas = new ArrayList<>();
+        List<ItemQuantity> actualItems = new ArrayList<>();
         for (ItemQuantity reqItem : event.items()) {
             List<InventoryNativeRepository.LockedSlot> lockedSlots = nativeRepository.lockItemsPatternB(
                     inv.getInventoryId(),
@@ -311,6 +312,7 @@ public class EconomyInventoryService {
                         event.refId()
                 );
                 deltas.add(delta);
+                actualItems.add(new ItemQuantity(reqItem.itemCode(), locked.quality(), locked.lockQty()));
             }
         }
 

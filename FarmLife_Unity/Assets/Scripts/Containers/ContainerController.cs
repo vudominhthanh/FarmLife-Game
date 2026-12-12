@@ -110,6 +110,17 @@ namespace FarmLife.Containers
         public async Task TakeAllToBackpackAsync()
         {
             if (isBatchTransferRunning) return;
+            var svc = inventoryController?.Service;
+            string cid = GetActiveContainer()?.ContainerId;
+            if (svc != null && svc.HasPendingDeposits(cid))
+            {
+                if (!svc.IsSyncBusy) await svc.FetchContainersFromServerAsync();
+                if (svc.HasPendingDeposits(cid))
+                {
+                    GameEvents.TriggerNotification("Đang đồng bộ kho", "Đồ đang cất chưa xác nhận xong, chờ vài giây rồi thử lại.");
+                    return;
+                }
+            }
             var container = GetActiveContainer();
             var bp = inventoryController?.Backpack;
             if (container == null || bp == null || inventoryController == null) return;
@@ -165,6 +176,17 @@ namespace FarmLife.Containers
         public async Task DepositMatchingFromBackpackAsync()
         {
             if (isBatchTransferRunning) return;
+            var svc = inventoryController?.Service;
+            string cid = GetActiveContainer()?.ContainerId;
+            if (svc != null && svc.HasPendingDeposits(cid))
+            {
+                if (!svc.IsSyncBusy) await svc.FetchContainersFromServerAsync();
+                if (svc.HasPendingDeposits(cid))
+                {
+                    GameEvents.TriggerNotification("Đang đồng bộ kho", "Đồ đang cất chưa xác nhận xong, chờ vài giây rồi thử lại.");
+                    return;
+                }
+            }
             var container = GetActiveContainer();
             var bp = inventoryController?.Backpack;
             if (container == null || bp == null || inventoryController == null) return;

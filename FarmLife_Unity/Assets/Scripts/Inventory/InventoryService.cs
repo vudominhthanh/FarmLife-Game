@@ -1,4 +1,4 @@
-using System;
+ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +24,8 @@ namespace FarmLife.Inventory
         private bool deferredRealtimeSync = false;
 
         public bool IsSyncBusy => Volatile.Read(ref activeSyncOperations) > 0;
+
+        public bool HasPendingDeposits(string containerId) => containersWithPendingDeposits.Contains(containerId);
 
         public int SelectedHotbarIndex { get; private set; } = 0;
         public long UnclaimedMailboxCount { get; private set; } = 0;
@@ -108,7 +110,7 @@ namespace FarmLife.Inventory
                     _ = FetchMailboxAsync();
                 }
 
-                if (Volatile.Read(ref activeSyncOperations) > 0)
+                if (Volatile.Read(ref activeSyncOperations) > 0 || containersWithPendingDeposits.Count > 0)
                 {
                     deferredRealtimeSync = true;
                     return;
@@ -125,6 +127,7 @@ namespace FarmLife.Inventory
 
         public async Task<bool> FetchInventoryAsync()
         {
+            if (IsSyncBusy) { deferredRealtimeSync = true; return false; };
             if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode || ApiClient.Instance == null) return false;
 
             var res = await ApiClient.Instance.GetAsync<InventoryResponse>(ApiEndpoints.InventoryMe);
@@ -280,6 +283,7 @@ namespace FarmLife.Inventory
 
         public async Task FetchContainersFromServerAsync()
         {
+            if (IsSyncBusy) { deferredRealtimeSync = true; return; }
             string farmId = AuthManager.FarmId;
             if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode || string.IsNullOrEmpty(farmId) || ApiClient.Instance == null) return;
 
@@ -444,7 +448,7 @@ namespace FarmLife.Inventory
             }
         }
 
-        private async Task<bool> WaitForPendingDepositsToClearAsync(string containerId, int maxAttempts = 20, int delayMs = 200)
+        private async Task<bool> WaitForPendingDepositsToClearAsync(string containerId, int maxAttempts = 150, int delayMs = 200)
         {
             for (int attempt = 0; attempt < maxAttempts; attempt++)
             {
@@ -455,7 +459,7 @@ namespace FarmLife.Inventory
             return !containersWithPendingDeposits.Contains(containerId);
         }
 
-        private async Task<bool> WaitForAnyPendingDepositsToClearAsync(int maxAttempts = 20, int delayMs = 200)
+        private async Task<bool> WaitForAnyPendingDepositsToClearAsync(int maxAttempts = 150, int delayMs = 200)
         {
             for (int attempt = 0; attempt < maxAttempts; attempt++)
             {
@@ -466,7 +470,7 @@ namespace FarmLife.Inventory
             return containersWithPendingDeposits.Count == 0;
         }
 
-        private async Task WaitAndApplyWithdrawInventoryAsync(Dictionary<string, int> expectedMinTotals, int maxAttempts = 20, int delayMs = 200)
+        private async Task WaitAndApplyWithdrawInventoryAsync(Dictionary<string, int> expectedMinTotals, int maxAttempts = 150, int delayMs = 200)
         {
             if (containersWithPendingDeposits.Count > 0)
             {
@@ -495,7 +499,7 @@ namespace FarmLife.Inventory
                     }
                 }
 
-                if (allSettled || attempt == maxAttempts - 1)
+                if (allSettled)
                 {
                     ApplyInventoryResponse(invRes.Data);
                     return;
@@ -538,7 +542,13 @@ namespace FarmLife.Inventory
                 // If withdrawing from a container that still has unconfirmed pending deposits, let Kafka commit first
                 if (!isDeposit && containersWithPendingDeposits.Contains(containerId))
                 {
-                    await WaitForPendingDepositsToClearAsync(containerId);
+                    bool cleared = await WaitForPendingDepositsToClearAsync(containerId);
+                    if (!cleared)
+                    {
+                        GameEvents.TriggerNotification("Đang đồng bộ kho", "Đồ đang cất chưa xác nhận xong.");
+                        await ReconcileAllStateAsync();
+                        return false;
+                    }
                 }
 
                 int optimisticBackpackTotal = Backpack != null ? Backpack.CountTotal(itemCode) : 0;
@@ -562,11 +572,9 @@ namespace FarmLife.Inventory
                 {
                     if (isDeposit)
                     {
-                        if (hasPending || containersWithPendingDeposits.Count > 0)
-                        {
-                            await WaitForAnyPendingDepositsToClearAsync();
-                        }
-                        await FetchInventoryAsync();
+                        bool cleared = containersWithPendingDeposits.Count == 0
+                            || await WaitForAnyPendingDepositsToClearAsync();
+                        if (cleared) await FetchInventoryAsync();
                         deferredRealtimeSync = false;
                     }
                     else
@@ -601,11 +609,16 @@ namespace FarmLife.Inventory
                 }
                 else
                 {
-                    if (containersWithPendingDeposits.Contains(containerId))
+                    bool cleared = !containersWithPendingDeposits.Contains(containerId)
+                        || await WaitForPendingDepositsToClearAsync(containerId);
+                    if (cleared)
                     {
-                        await WaitForPendingDepositsToClearAsync(containerId);
+                        await ReconcileAllStateAsync();
                     }
-                    await ReconcileAllStateAsync();
+                    else
+                    {
+                        GameEvents.TriggerNotification("Đang đồng bộ kho", "Đồ đang cất chưa xác nhận xong, chờ vài giây rồi mở lại kho.");
+                    }
                 }
                 deferredRealtimeSync = false;
             }

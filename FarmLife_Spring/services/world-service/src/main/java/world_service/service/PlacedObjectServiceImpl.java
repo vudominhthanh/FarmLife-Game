@@ -155,6 +155,11 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
     public PlacedObjectResponse updateObjectState(UUID farmId, UUID objectId, UUID playerId, ContainerStateRequest request) {
         PlacedObject obj = getValidatedContainer(farmId, objectId, playerId);
         Map<String, Object> nextMeta = obj.getStateMetadata() != null ? new HashMap<>(obj.getStateMetadata()) : new HashMap<>();
+        Map<String, Object> safe = new HashMap<>(request.stateMetadata());
+        safe.remove("items");
+        safe.remove("pendingDeposits");
+        safe.remove("containerType");
+        nextMeta.putAll(safe);
         nextMeta.putAll(request.stateMetadata());
         obj.setStateMetadata(nextMeta);
         return mapper.toPlacedObjectResponse(placedObjectRepository.save(obj));
@@ -234,7 +239,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
                 playerId,
                 "TRADE_OFFER",
                 objectId,
-                List.of(new ItemQuantity(itemCode, quality, request.quantity())),
+                List.of(ItemQuantity.anyQuality(itemCode, request.quantity())),
                 Instant.now()
         );
         Map<String, Object> payload = objectMapper.convertValue(reserveEvent, new TypeReference<Map<String, Object>>() {});

@@ -175,7 +175,7 @@ public class InventoryNativeRepository {
                 FROM to_lock t
                 WHERE i.slot_id = t.slot_id
                   AND t.lock_qty > 0
-                RETURNING i.slot_id, i.slot_index, t.lock_qty, i.quantity, i.locked_quantity, t.quality
+                RETURNING i.slot_id, i.slot_index, t.lock_qty, i.quantity, i.locked_quantity, i.quality
                 """;
 
         return jdbc.query(
