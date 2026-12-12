@@ -5,11 +5,6 @@ using UnityEngine.UI;
 
 namespace FarmLife.Containers
 {
-    /// <summary>
-    /// Dedicated component attached directly onto each Container window GameObject
-    /// (Chest_UI, Silo, Storage) so each building/container exposes explicit Inspector bindings,
-    /// quick deposit/withdraw buttons, and open/hide control.
-    /// </summary>
     public class ContainerPanelView : MonoBehaviour
     {
         [SerializeField] private ContainerType containerType = ContainerType.Chest;

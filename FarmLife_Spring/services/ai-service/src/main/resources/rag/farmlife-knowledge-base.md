@@ -1,7 +1,7 @@
 # Cẩm Nang Nông Trại FarmLife (RAG Knowledge Base)
 
 ## [WORLD_LORE|world_overview_controls|overview,controls,hotbar,time] Tổng quan thế giới FarmLife, thời gian và phím tắt điều khiển
-FarmLife là game nông trại 2D Multiplayer lấy bối cảnh thung lũng nông nghiệp yên bình. Mỗi người chơi bắt đầu với một nông trại lưới 20x20 gồm 116 ô đất vườn (44 ô vườn trái và 72 ô vườn phải), Cối xay gió, Rương, Silo và Nhà kho.
+FarmLife là game nông trại 2D một người chơi lấy bối cảnh thung lũng nông nghiệp yên bình; client Unity kết nối Spring Boot, REST cho thao tác và WebSocket/STOMP để server đẩy cập nhật túi đồ, trạng thái farm và giá thị trường. Bản hiện tại không có chơi chung/co-op/PvP. Mỗi người chơi bắt đầu với một nông trại lưới 20x20 gồm 116 ô đất vườn (44 ô vườn trái và 72 ô vườn phải), Cối xay gió, Rương, Silo và Nhà kho.
 Thời gian trong game vận hành theo chuẩn Server: 1 ngày game tương ứng 48 phút đời thực (2.880 giây = 1.440 phút game), mỗi mùa kéo dài 28 ngày theo chu kỳ Xuân (Spring) → Hạ (Summer) → Thu (Autumn) → Đông (Winter). Thời tiết thay đổi theo ngày gồm Nắng, Mưa, Bão hoặc Tuyết.
 Điều khiển và phím tắt trên PC:
 - Di chuyển: phím `WASD` hoặc các phím mũi tên; giữ `Left Shift` để chạy nhanh (khi kiệt sức 0 Energy tốc độ giảm 50%).
@@ -57,16 +57,15 @@ Cối xay gió (`windmill_basic`) chế biến nông sản thô thành nguyên l
 2. Bột ngô mịn (`recipe_cornmeal`): cần 2x Bắp ngô (`crop_corn`) → tạo 1x Bột ngô (`item_cornmeal`), thời gian 20 giây, yêu cầu Level 1, giá gốc 110 Coins.
 3. Thức ăn gia súc (`recipe_animal_feed`): cần 1x Lúa mì (`crop_wheat`) + 1x Cà rốt (`crop_carrot`) → tạo 2x Thức ăn gia súc (`item_animal_feed`), thời gian 10 giây, yêu cầu Level 1, giá gốc 40 Coins/đơn vị.
 4. Bánh mì bí ngô (`recipe_pumpkin_bread`): cần 1x Bí ngô (`crop_pumpkin`) + 1x Bột mì (`item_flour`) → tạo 1x Bánh mì bí ngô (`item_pumpkin_bread`), thời gian 30 giây, yêu cầu **Level 2**, giá gốc 180 Coins và ăn vào hồi 35 Energy.
-Khi máy chạy xong (`DONE`), bấm Thu thập (`Collect`) để nhận thành phẩm vào Túi đồ (nếu Túi đầy sẽ chuyển sang Hòm thư).
+   Khi máy chạy xong (DONE), bấm Thu thập (Collect) để nhận thành phẩm vào Túi đồ.
 
-## [CRAFTING_RECIPE|storage_containers_spoilage|chest,silo,storage,spoilage,mailbox] Phân biệt Rương (Chest), Silo, Nhà kho (Storage), Hỏng đồ và Hòm thư
-Hệ thống lưu trữ trong FarmLife chia làm 4 khu vực với sức chứa và công dụng khác nhau:
+## [CRAFTING_RECIPE|storage_containers_spoilage|chest,silo,storage,spoilage] Phân biệt Rương (Chest), Silo, Nhà kho (Storage), Hỏng đồ
+Hệ thống lưu trữ trong FarmLife chia làm 3 khu vực với sức chứa và công dụng khác nhau:
 - Túi đồ & Hotbar (`Backpack` / `Hotbar`): 10 ô mang theo người.
 - Rương gỗ (`Chest`): 16 ô, chứa đa dạng vật phẩm thông thường.
 - Kho lương (`Silo`): 32 ô, **chuyên dụng bảo quản nông sản thu hoạch (`CROP`) và bảo vệ nông sản không bị hỏng vĩnh viễn**.
 - Nhà kho (`Storage`): 24 ô, chứa công cụ, hạt giống, cá, sản phẩm vật nuôi và nguyên liệu chế tạo.
 Cơ chế hư hỏng nông sản (Spoilage): nông sản tươi để bên ngoài Silo (trong Túi đồ hoặc Rương thường) sẽ có hạn tươi 3 ngày game (4.320 phút game). Nếu quá hạn mà chưa cất vào Silo, nông sản sẽ bị hỏng mất 50% số lượng và giảm 30 điểm chất lượng.
-Hòm thư (`Mailbox`): khi bạn mua đồ, thu hoạch hoặc hủy tin đăng bán mà Túi đồ bị đầy, vật phẩm thừa tự động gửi vào Hòm thư (lưu giữ tối đa 30 ngày) để bạn bấm Nhận về túi sau.
 
 ## [WORLD_LORE|energy_sleep_exhaustion|energy,sleep,bed,emergency,level] Hệ thống Thể lực (Energy), Ngủ hồi sức và Cấp cứu khẩn cấp
 Mỗi nhân vật có tối đa 100 Energy. Các hành động nông trại tiêu tốn Energy như sau: cày đất (-4), thu hoạch (-3), tưới nước (-2), dọn cây héo (-2), gieo hạt (-1), vận hành Cối xay gió (-5).
@@ -82,13 +81,14 @@ Trên bản đồ nông trại có hệ thống NPC ghé thăm theo đồng hồ
 - **Thương Nhân Lily (`MERCHANT`):** mang theo 5–7 loại hạt giống và 3–5 loại nông sản/vật phẩm xoay vòng theo khung giờ. Giá bán hạt giống bằng giá thị trường (`current_price`), còn nông sản/hàng hóa Lily bán ra có giá bằng `1.25x` giá thị trường. Lily cũng thu mua nông sản bạn bán với giá `current_price` (riêng hạt giống bán lại bằng 50% giá thị trường).
 - **Trưởng Làng Elder (`VILLAGER`):** mang theo 1–5 dòng hóa đơn thu mua nông sản, thực phẩm hoặc nguyên liệu cho dân làng với **giá thưởng cao bằng `1.25x` giá thị trường hiện tại**. Bạn có thể giao từng dòng đơn lẻ hoặc giao gộp cả hóa đơn (`Bundle`) để nhận thưởng Coins nhanh chóng.
 
-## [MARKET_RULES|market_qlearning_board|market,q-learning,price,candle,tax,escrow] Chợ giao dịch người chơi và Cơ chế định giá AI Q-Learning
-Ngoài giao dịch với NPC, người chơi có thể mua bán với nhau trên Bảng Chợ (`MarketBoard`) với 2 tính năng chính:
-- **Giá thị trường động AI Q-Learning:** cứ mỗi 15 phút (900 giây), hệ thống Q-Learning trong `economy-service` tính chỉ số mất cân bằng cung–cầu `imbalance = (demand - supply) / (demand + supply + 1)`, cập nhật giá mới cho từng mặt hàng trong biên độ `[min_price, max_price]` và ghi thành biểu đồ nến giá OHLCV để người chơi theo dõi xu hướng tăng/giảm (`HOT`, `UP`, `STABLE`).
-- **Đăng bán & Mua lại trên Chợ:** tin đăng bán có hiệu lực 48 giờ; vật phẩm đăng bán được khóa an toàn vào kho tạm giữ (Escrow). Nếu hết hạn 48 giờ hoặc bạn hủy bán, hàng tồn tự động trả về Túi đồ hoặc Hòm thư. Khi giao dịch giữa người chơi thành công, hệ thống thu **thuế sàn 5%** trên doanh thu của người bán.
+## [MARKET_RULES|market_price_board|market,price,candle,supply,demand] Giá thị trường theo cung–cầu và Bảng giá
+Giá thị trường trong FarmLife được điều chỉnh theo mất cân bằng cung–cầu, lấy cảm hứng từ Q-Learning nhưng hiện ở giai đoạn thử nghiệm, chưa phải Q-Learning đầy đủ với Q-table.
+- Cứ mỗi 15 phút, hệ thống tính `imbalance = (demand - supply) / (demand + supply + 1)`, cập nhật giá trong biên độ `[min_price, max_price]` và ghi nến giá OHLCV để theo dõi xu hướng.
+- Mua từ thương nhân Lily làm tăng demand, bán nông sản cho Lily làm tăng supply; giao dịch đó ảnh hưởng giá ở chu kỳ cập nhật tiếp theo.
+- Bản hiện tại không trình bày chợ mua bán trực tiếp giữa người chơi với nhau; giao thương chính là với thương nhân NPC và hóa đơn dân làng.
 
 ## [NPC_BIO|npc_profiles_memory|npc,lily,gorn,elder,thomas,affection,relationship] Danh sách các NPC chính, tính cách và hệ thống trí nhớ
-Thung lũng FarmLife có 3 nhân vật NPC AI chủ chốt với tính cách, lịch trình FSM (`IDLE`, `WORKING`, `TRADING`, `SLEEPING`) và trí nhớ riêng với từng người chơi:
+Thung lũng FarmLife có 3 nhân vật NPC AI chủ chốt với tính cách, lịch trình FSM (IDLE, WALKING, WORKING, TRADING, FESTIVAL, SLEEPING) và trí nhớ riêng với từng người chơi:
 1. **Lily (`npc_merchant_lily`):** Chủ cửa hàng hạt giống 28 tuổi ở quảng trường (`town_square`). Tính cách thân thiện, hay cười, thích thương lượng nhẹ nhàng. Rất thích Hạt giống Bí ngô (`seed_pumpkin`) và Hạt giống Dâu tây (`seed_strawberry`), không thích cây bị héo (`crop_withered`).
 2. **Gorn (`npc_blacksmith_gorn`):** Thợ rèn 45 tuổi làm việc tại xưởng rèn (`smithy`). Trầm tính, nói ít, chuyên bàn về dụng cụ và chế tạo, không thích chuyện xã giao. Thích quặng sắt (`material_iron_ore`) và công thức Cuốc vàng (`recipe_tool_hoe_gold`), ghét bánh ngọt (`food_cake`).
 3. **Elder Thomas (`npc_mayor_elder`):** Thị trưởng / Trưởng làng 65 tuổi tại tòa thị chính (`town_hall`). Nghiêm trang, quan tâm đến sự phát triển nông trại, an sinh cộng đồng và điều phối hóa đơn thu mua cho dân làng.
@@ -100,10 +100,3 @@ Bảng Nhiệm vụ (`QuestBar` bên trái màn hình) tổng hợp cả nhiệm
 - **Nhiệm vụ AI cá nhân hóa:** được `ai-service` sinh dựa trên cấp độ và phong cách chơi (`casual`, `hardcore`, `trader`, `social`, `collector`) dưới sự kiểm soát giới hạn phần thưởng (Guardrail) và đồng bộ tiến độ tự động qua sự kiện Kafka khi bạn thu hoạch hoặc giao dịch.
 Hoàn thành nhiệm vụ giúp nhận Coins, EXP để tăng cấp độ (`LevelBar`) và mở khóa các công thức/khu vực mới trên nông trại.
 
-## [WORLD_LORE|social_friends_guild_coop|social,friend,gift,guild,chat,coop] Tính năng Cộng đồng: Kết bạn, Tặng quà, Bang hội và Co-op
-Trong bảng Cộng đồng (`SocialHub`), người chơi có thể tương tác Multiplayer gồm 4 mục:
-- **Bạn bè (`Friends`):** gửi lời mời kết bạn theo ID người chơi và chấp nhận yêu cầu kết bạn.
-- **Hộp quà (`Gifts`):** nhận quà vật phẩm do bạn bè gửi kèm lời nhắn và bấm Nhận quà vào Túi đồ.
-- **Bang hội (`Guild`):** tạo bang hội mới hoặc tham gia bang hội hiện có (sức chứa mặc định tối đa 50 thành viên/bang) với các vai trò Leader, Officer, Member.
-- **Chat Thế giới (`World Chat`):** trò chuyện thời gian thực với toàn máy chủ và nhận thông báo tin đồn biến động giá thị trường (`[MARKET RUMOR]`).
-Ngoài ra, chủ nông trại có thể phân quyền Co-op (`co_owner`, `helper`, `visitor`) cho người chơi khác phụ giúp tưới nước, thu hoạch hoặc xây dựng.

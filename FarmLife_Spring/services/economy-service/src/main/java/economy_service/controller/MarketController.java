@@ -69,8 +69,10 @@ public class MarketController {
     }
 
     @GetMapping("/npc/offers")
-    public ResponseEntity<List<NpcShopOfferResponse>> getNpcOffers() {
-        return ResponseEntity.ok(marketService.getNpcOffers());
+    public ResponseEntity<List<NpcShopOfferResponse>> getNpcOffers(
+            @RequestParam(required = false) String season
+    ) {
+        return ResponseEntity.ok(marketService.getNpcOffers(season));
     }
 
     @GetMapping("/npc/visitor")

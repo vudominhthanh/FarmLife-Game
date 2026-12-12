@@ -5,9 +5,6 @@ using UnityEngine;
 
 namespace FarmLife.AIChat
 {
-    /// <summary>
-    /// Calls Backend RAG Knowledge Guide (/api/v1/ai/guide/ask) with local fallback when offline.
-    /// </summary>
     public class AIChatService : MonoBehaviour
     {
         private class LocalChunk
@@ -18,10 +15,10 @@ namespace FarmLife.AIChat
 
         private readonly List<LocalChunk> localFallbackBase = new()
         {
-            new LocalChunk { Keywords = new[] { "mùa", "xuân", "hạ", "thu", "đông", "trồng" }, Answer = "🌱 **Cẩm Nang Mùa Vụ:** Mùa Xuân trồng Lúa Mì & Cà Rốt; Mùa Hạ trồng Cà Chua; Mùa Thu trồng Bí Ngô; Mùa Đông trồng trong Nhà Kính!" },
-            new LocalChunk { Keywords = new[] { "cối xay", "chế biến", "bột" }, Answer = "💨 **Cối Xay Gió:** Bỏ nông sản vào ô Input bên phải phía trên, chọn công thức bên trái, thành phẩm sẽ ra ở ô phía dưới!" },
-            new LocalChunk { Keywords = new[] { "silo", "storage", "kho", "hỏng" }, Answer = "🏗️ **Kho Bãi:** Silo bảo quản nông sản thu hoạch chống hỏng theo thời gian. Storage chứa cá, sản phẩm vật nuôi, dụng cụ và hạt giống." },
-            new LocalChunk { Keywords = new[] { "năng lượng", "ngủ", "cấp cứu" }, Answer = "⚡ **Năng Lượng:** Ngủ tại giường nhà chính để hồi 100% năng lượng. Nếu kiệt sức (0), bạn sẽ bị phạt 100 Coins phí cấp cứu!" }
+            new LocalChunk { Keywords = new[] { "mùa vụ", "nhà kính", "trồng cây" }, Answer = "Cẩm nang cục bộ: cây trồng và hoa trong catalog hiện tại trồng được quanh năm; nhà kính giúp trồng trong nhà, tránh thời tiết khắc nghiệt ngoài trời." },
+            new LocalChunk { Keywords = new[] { "cối xay", "bột mì", "bột ngô", "thức ăn gia súc" }, Answer = "Cẩm nang cục bộ: cối xay gió chế biến nông sản thành bột mì, bột ngô, thức ăn gia súc và bánh mì bí ngô theo công thức trong game." },
+            new LocalChunk { Keywords = new[] { "silo", "storage", "nhà kho", "rương gỗ" }, Answer = "Cẩm nang cục bộ: Silo chuyên bảo quản nông sản thu hoạch chống hỏng; Storage chứa công cụ, hạt giống, cá, sản phẩm vật nuôi và nguyên liệu; Rương gỗ chứa vật phẩm thông thường." },
+            new LocalChunk { Keywords = new[] { "năng lượng", "thể lực", "ngủ hồi", "kiệt sức" }, Answer = "Cẩm nang cục bộ: ngủ tại giường nhà chính hoặc ăn thực phẩm để hồi năng lượng; đừng để năng lượng cạn về 0 khi đang làm nông." }
         };
 
         public async Task<AskGuideResponse> AskGuideAsync(string question, string category = null)
@@ -36,8 +33,7 @@ namespace FarmLife.AIChat
                 }
             }
 
-            // Local fallback
-            string lower = question.ToLowerInvariant();
+            string lower = (question ?? string.Empty).ToLowerInvariant();
             foreach (var c in localFallbackBase)
             {
                 foreach (var kw in c.Keywords)
@@ -52,7 +48,7 @@ namespace FarmLife.AIChat
             return new AskGuideResponse
             {
                 Question = question,
-                Answer = "📖 Tôi chưa tìm thấy mục chính xác. Bạn có thể hỏi về: mùa vụ, nhà kính, cối xay gió, Silo/Storage hoặc năng lượng!",
+                Answer = "Mình chưa thấy thông tin đó trong cẩm nang FarmLife. Bạn thử hỏi về trồng trọt, nhà kính, chăn nuôi, cối xay gió, Silo/Storage, năng lượng, thương nhân Lily hoặc giá thị trường nhé.",
                 CitedChunkTitles = new List<string>()
             };
         }

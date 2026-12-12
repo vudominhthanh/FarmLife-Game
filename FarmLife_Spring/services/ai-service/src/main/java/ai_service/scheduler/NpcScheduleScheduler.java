@@ -28,7 +28,7 @@ public class NpcScheduleScheduler {
     private final NpcAgentRepository npcAgentRepository;
     private final AiOutboxService outboxService;
 
-    @Scheduled(fixedDelayString = "${farmlife.ai.schedule-interval-ms:300000}")
+    @Scheduled(fixedDelayString = "${farmlife.ai.schedule-interval-ms:30000}")
     @Transactional
     public void evaluateNpcSchedules() {
         List<NpcAgent> npcs = npcAgentRepository.findByIsActiveTrue();
@@ -43,10 +43,14 @@ public class NpcScheduleScheduler {
         String nowHhMm = LocalTime.now(zoneId).format(HH_MM);
 
         for (NpcAgent npc : npcs) {
-            Map<String, Object> schedule = npc.getScheduleJson();
-            if (schedule == null || schedule.isEmpty()) continue;
-
-            FsmState desired = resolveDesiredState(schedule, nowHhMm);
+            FsmState desired;
+            if ("npc_merchant_lily".equals(npc.getNpcCode())) {
+                desired = isMerchantPresentNow() ? FsmState.TRADING : FsmState.IDLE;
+            } else {
+                Map<String, Object> schedule = npc.getScheduleJson();
+                if (schedule == null || schedule.isEmpty()) continue;
+                desired = resolveDesiredState(schedule, nowHhMm);
+            }
             if (desired == null || desired == npc.getFsmState()) continue;
 
             FsmState oldState = npc.getFsmState();
@@ -88,4 +92,24 @@ public class NpcScheduleScheduler {
             return null;
         }
     }
+
+    private boolean isMerchantPresentNow() {
+        long nowSec = Instant.now().getEpochSecond();
+        long bucket = Math.floorDiv(nowSec, 1800L);
+        long slotStart = bucket * 1800L;
+        boolean spawns = (splitMix64(bucket ^ 0x517CC1B727220A95L) & 1L) == 0L;
+        long staySeconds = 300L + Long.remainderUnsigned(
+                splitMix64(bucket ^ 0x9E3779B97F4A7C15L), 301L);
+        boolean present = spawns && nowSec >= slotStart && nowSec < slotStart + staySeconds;
+        boolean isMerchant = (splitMix64(bucket ^ 0xD6E8FEB86659FD93L) & 1L) == 0L;
+        return present && isMerchant;
+    }
+
+    private static long splitMix64(long z) {
+        z += 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 30)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+
 }

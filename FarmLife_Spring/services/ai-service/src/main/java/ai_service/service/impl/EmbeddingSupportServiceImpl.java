@@ -17,6 +17,10 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,8 @@ public class EmbeddingSupportServiceImpl implements EmbeddingSupportService {
 
     private static final String QUERY_INSTRUCTION_PREFIX =
             "Instruct: Given a FarmLife game guide question, retrieve the most relevant handbook passages\nQuery: ";
+
+    private final ExecutorService embeddingExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     private final AiProperties aiProperties;
 
@@ -91,7 +97,10 @@ public class EmbeddingSupportServiceImpl implements EmbeddingSupportService {
                     .dimensions(targetDims)
                     .build();
 
-            EmbeddingResponse response = embeddingModel.call(new EmbeddingRequest(List.of(text), options));
+            EmbeddingResponse response = CompletableFuture
+                    .supplyAsync(() -> embeddingModel.call(new EmbeddingRequest(List.of(text), options)), embeddingExecutor)
+                    .orTimeout(Math.max(500L, aiProperties.getRag().getEmbeddingTimeoutMs()), TimeUnit.MILLISECONDS)
+                    .join();
             if (response == null || response.getResults().isEmpty()) {
                 return Optional.empty();
             }

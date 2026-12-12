@@ -44,31 +44,41 @@ public class QLearningPricingScheduler {
             long supply = ticker.getSupplyVolume24h();
             long demand = ticker.getDemandVolume24h();
 
-            // 1. Calculate market imbalance I = (D - S) / (D + S + 1)
-            double imbalance = (double) (demand - supply) / (double) (demand + supply + 1);
+            // Period counters: only trades since the previous tick count.
+            double imbalance = (supply + demand == 0)
+                    ? 0.0
+                    : (double) (demand - supply) / (double) (demand + supply + 1);
 
-            // 2. Determine price multiplier from volatility factor
             double vol = ticker.getVolatilityFactor() != null ? ticker.getVolatilityFactor().doubleValue() : 0.05;
-            double priceDeltaRatio = imbalance * vol;
+            long newPrice = Math.round(oldPrice * (1.0 + imbalance * vol));
 
-            long newPrice = Math.round(oldPrice * (1.0 + priceDeltaRatio));
+            // Minimum 1-coin step so cheap items do not get stuck by rounding.
+            if (newPrice == oldPrice && Math.abs(imbalance) >= 0.05) {
+                newPrice = oldPrice + (imbalance > 0 ? 1 : -1);
+            }
             if (newPrice < ticker.getMinPrice()) newPrice = ticker.getMinPrice();
             if (newPrice > ticker.getMaxPrice()) newPrice = ticker.getMaxPrice();
 
             double percentChange = oldPrice > 0 ? ((double) (newPrice - oldPrice) / oldPrice) * 100.0 : 0.0;
+            String trend = newPrice > oldPrice ? "UP" : (newPrice < oldPrice ? "DOWN" : "STABLE");
 
-            // 3. Update Q-learning state in aiState
             Map<String, Object> aiState = ticker.getAiState() != null ? new HashMap<>(ticker.getAiState()) : new HashMap<>();
+            aiState.put("trend", trend);
             aiState.put("lastImbalance", imbalance);
+            aiState.put("lastPercentChange", percentChange);
+            aiState.put("lastSupply", supply);
+            aiState.put("lastDemand", demand);
             aiState.put("lastTickTime", now.toString());
             aiState.put("totalTicks", ((Number) aiState.getOrDefault("totalTicks", 0)).intValue() + 1);
 
             ticker.setCurrentPrice(newPrice);
             ticker.setAiState(aiState);
             ticker.setLastAiTrainedAt(now);
+            // Start a fresh period: old supply/demand must not move the next tick.
+            ticker.setSupplyVolume24h(0L);
+            ticker.setDemandVolume24h(0L);
             tickerRepository.save(ticker);
 
-            // 4. Save Price Candle
             PriceCandle candle = PriceCandle.builder()
                     .itemCode(ticker.getItemCode())
                     .bucketTime(bucketTime)
@@ -80,7 +90,6 @@ public class QLearningPricingScheduler {
                     .build();
             candleRepository.save(candle);
 
-            // 5. Publish MarketPriceTickEvent
             if (oldPrice != newPrice) {
                 UUID eventId = UUID.randomUUID();
                 MarketPriceTickEvent event = new MarketPriceTickEvent(

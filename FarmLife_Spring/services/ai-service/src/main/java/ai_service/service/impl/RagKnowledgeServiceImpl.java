@@ -21,11 +21,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class RagKnowledgeServiceImpl implements RagKnowledgeService {
+
+    static final String ABSTAIN_ANSWER = "Mình chưa thấy thông tin đó trong cẩm nang FarmLife. Bạn thử hỏi về trồng trọt, nhà kính, chăn nuôi, cối xay gió, Silo/Storage, năng lượng, thương nhân Lily hoặc giá thị trường nhé.";
+
+    private final ExecutorService llmExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     private final AiProperties aiProperties;
     private final KnowledgeChunkRepository knowledgeChunkRepository;
@@ -44,6 +52,22 @@ public class RagKnowledgeServiceImpl implements RagKnowledgeService {
 
         int topK = Math.max(1, aiProperties.getRag().getTopK());
         List<KnowledgeChunk> relevantChunks = retrieveRelevantChunks(request.question(), request.category(), topK);
+
+        if (relevantChunks.isEmpty()) {
+            llmAuditSupport.recordChatCall(
+                    playerId,
+                    LlmPurpose.RAG_GUIDE,
+                    aiProperties.getChatModel(),
+                    "RAG_ABSTAIN: no chunk within maxDistance and no strong keyword match. Question: "
+                            + request.question().trim(),
+                    null,
+                    ABSTAIN_ANSWER,
+                    System.currentTimeMillis() - startTime,
+                    LlmStatus.GUARDRAIL_BLOCKED,
+                    "No relevant RAG chunk"
+            );
+            return new AskGuideResponse(request.question(), ABSTAIN_ANSWER, List.of());
+        }
 
         StringBuilder contextBuilder = new StringBuilder();
         List<String> titles = new ArrayList<>();
@@ -75,7 +99,10 @@ public class RagKnowledgeServiceImpl implements RagKnowledgeService {
                         .model(chatModelName)
                         .temperature(0.3)
                         .build();
-                response = chatModel.call(new Prompt(promptText, options));
+                response = CompletableFuture
+                        .supplyAsync(() -> chatModel.call(new Prompt(promptText, options)), llmExecutor)
+                        .orTimeout(Math.max(1000L, aiProperties.getRag().getChatTimeoutMs()), TimeUnit.MILLISECONDS)
+                        .join();
                 String rawText = response != null && response.getResult() != null
                         ? response.getResult().getOutput().getText()
                         : null;
@@ -128,56 +155,63 @@ public class RagKnowledgeServiceImpl implements RagKnowledgeService {
         Optional<String> vectorOpt = embeddingSupportService.embedQueryAsVectorLiteral(query);
         if (vectorOpt.isPresent()) {
             String vectorLiteral = vectorOpt.get();
-            List<KnowledgeChunk> matched = normalizedCategory != null
-                    ? knowledgeChunkRepository.findSimilarChunksByCategoryWithinDistance(normalizedCategory, vectorLiteral, maxDistance, safeLimit)
-                    : knowledgeChunkRepository.findSimilarChunksWithinDistance(vectorLiteral, maxDistance, safeLimit);
-
-            if (!matched.isEmpty()) {
-                return matched;
-            }
-            // If no chunk met strict threshold, return closest vector match(es)
-            List<KnowledgeChunk> nearest = normalizedCategory != null
-                    ? knowledgeChunkRepository.findSimilarChunksByCategory(normalizedCategory, vectorLiteral, Math.min(2, safeLimit))
-                    : knowledgeChunkRepository.findSimilarChunks(vectorLiteral, Math.min(2, safeLimit));
-            if (!nearest.isEmpty()) {
-                return nearest;
-            }
+            return normalizedCategory != null
+                    ? knowledgeChunkRepository.findSimilarChunksByCategoryWithinDistance(
+                    normalizedCategory, vectorLiteral, maxDistance, safeLimit)
+                    : knowledgeChunkRepository.findSimilarChunksWithinDistance(
+                    vectorLiteral, maxDistance, safeLimit);
         }
 
-        // Keyword fallback when Ollama embedding is unavailable
-        List<KnowledgeChunk> keywordMatches = searchByKeywords(normalizedCategory, query, safeLimit);
-        if (!keywordMatches.isEmpty()) {
-            return keywordMatches;
-        }
-        return knowledgeChunkRepository.findAll().stream()
-                .filter(c -> normalizedCategory == null || normalizedCategory.equals(c.getDocCategory().name()))
-                .limit(safeLimit)
-                .toList();
+        return searchByKeywords(normalizedCategory, query, safeLimit);
     }
 
-    private List<KnowledgeChunk> searchByKeywords(String category, String query, int limit) {
-        String[] tokens = query.toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
-                .trim()
-                .split("\\s+");
+    private static final Set<String> KEYWORD_STOP_WORDS = Set.of(
+            "cách", "làm", "sao", "thế", "nào", "gì", "của", "trong", "được", "không",
+            "cho", "với", "là", "có", "tôi", "bạn", "mình", "game", "farmlife",
+            "hỏi", "biết", "muốn", "cần", "phải", "khi", "thì", "và", "hay", "hoặc"
+    );
 
-        Map<UUID, KnowledgeChunk> dedup = new LinkedHashMap<>();
+    private List<KnowledgeChunk> searchByKeywords(String category, String query, int limit) {
+        List<String> tokens = Arrays.stream(query.toLowerCase(Locale.ROOT)
+                        .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
+                        .trim()
+                        .split("\\s+"))
+                .filter(token -> token.length() >= 3)
+                .filter(token -> !KEYWORD_STOP_WORDS.contains(token))
+                .distinct()
+                .toList();
+        if (tokens.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, KnowledgeChunk> chunksById = new LinkedHashMap<>();
+        Map<UUID, Integer> scoreById = new HashMap<>();
+        Map<UUID, Boolean> titleHitById = new HashMap<>();
+
         for (String token : tokens) {
-            if (token.length() < 3) continue;
-            List<KnowledgeChunk> hits = knowledgeChunkRepository.findByKeyword(category, token, limit);
+            List<KnowledgeChunk> hits = knowledgeChunkRepository.findByKeyword(category, token, Math.max(limit, 10));
             for (KnowledgeChunk chunk : hits) {
-                dedup.putIfAbsent(chunk.getChunkId(), chunk);
-                if (dedup.size() >= limit) {
-                    return new ArrayList<>(dedup.values());
+                chunksById.putIfAbsent(chunk.getChunkId(), chunk);
+                scoreById.merge(chunk.getChunkId(), 1, Integer::sum);
+                if (chunk.getTitle() != null
+                        && chunk.getTitle().toLowerCase(Locale.ROOT).contains(token)) {
+                    titleHitById.put(chunk.getChunkId(), Boolean.TRUE);
                 }
             }
         }
-        return new ArrayList<>(dedup.values());
+
+        return chunksById.values().stream()
+                .filter(chunk -> scoreById.getOrDefault(chunk.getChunkId(), 0) >= 2
+                        || Boolean.TRUE.equals(titleHitById.get(chunk.getChunkId())))
+                .sorted(Comparator.comparingInt(
+                        (KnowledgeChunk chunk) -> scoreById.getOrDefault(chunk.getChunkId(), 0)).reversed())
+                .limit(limit)
+                .toList();
     }
 
     private String buildFallbackAnswer(List<KnowledgeChunk> relevantChunks) {
         if (relevantChunks == null || relevantChunks.isEmpty()) {
-            return "Hiện trợ lý AI đang tạm bận. Bạn có thể xem mục Cẩm nang về trồng trọt, Cối xay gió, Silo, Năng lượng và Chợ nông sản!";
+            return ABSTAIN_ANSWER;
         }
         KnowledgeChunk first = relevantChunks.getFirst();
         return first.getTitle() + ":\n" + first.getContent();

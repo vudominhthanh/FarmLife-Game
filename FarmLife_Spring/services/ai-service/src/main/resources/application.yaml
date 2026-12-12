@@ -74,6 +74,8 @@ farmlife:
       max-distance: 0.65
       ingest-on-startup: ${AI_RAG_INGEST_ON_STARTUP:true}
       retry-interval-ms: 60000
+      embedding-timeout-ms: ${AI_RAG_EMBEDDING_TIMEOUT_MS:3000}
+      chat-timeout-ms: ${AI_RAG_CHAT_TIMEOUT_MS:8000}
     market-rumor:
       min-percent-change: 5.0
 

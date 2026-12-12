@@ -10,9 +10,12 @@ namespace FarmLife.Trading
         public string ListingId;
         public string ItemCode;
         public string DisplayName;
-        public long UnitPrice;
-        public int Stock = -1; // -1 = vô hạn (NPC stock)
+        public long UnitPrice;   
+        public long SellPrice;   
+        public int Stock = -1;  
+        public int StockInitial;
         public int RequiredLevel = 1;
+        public string Season;  
         public bool IsAvailable => Stock == -1 || Stock > 0;
     }
 

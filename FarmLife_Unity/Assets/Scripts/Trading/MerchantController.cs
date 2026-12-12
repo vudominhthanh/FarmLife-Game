@@ -5,6 +5,7 @@ using FarmLife.Core.Network;
 using FarmLife.Inventory;
 using FarmLife.Progression;
 using UnityEngine;
+using FarmLife.TimeSystem;
 
 namespace FarmLife.Trading
 {
@@ -38,14 +39,16 @@ namespace FarmLife.Trading
             defaultOffers.Clear();
             var pool = new List<ShopOffer>
             {
-                new ShopOffer { OfferId = "offer_wheat", ItemCode = "seed_wheat", DisplayName = "Hạt Lúa Mì", UnitPrice = 20, RequiredLevel = 1 },
-                new ShopOffer { OfferId = "offer_carrot", ItemCode = "seed_carrot", DisplayName = "Hạt Cà Rốt", UnitPrice = 30, RequiredLevel = 1 },
-                new ShopOffer { OfferId = "offer_tomato", ItemCode = "seed_tomato", DisplayName = "Hạt Cà Chua", UnitPrice = 50, RequiredLevel = 2 },
-                new ShopOffer { OfferId = "offer_pumpkin", ItemCode = "seed_pumpkin", DisplayName = "Hạt Bí Ngô", UnitPrice = 100, RequiredLevel = 3 },
-                new ShopOffer { OfferId = "offer_strawberry", ItemCode = "seed_strawberry", DisplayName = "Hạt Dâu Tây", UnitPrice = 80, RequiredLevel = 1 },
-                new ShopOffer { OfferId = "offer_corn", ItemCode = "seed_corn", DisplayName = "Hạt Bắp Ngô", UnitPrice = 60, RequiredLevel = 1 },
-                new ShopOffer { OfferId = "offer_potato", ItemCode = "seed_potato", DisplayName = "Hạt Khoai Tây", UnitPrice = 45, RequiredLevel = 1 }
+                new ShopOffer { OfferId = "offer_wheat", ItemCode = "seed_wheat", DisplayName = "Hạt Lúa Mì", UnitPrice = 20, RequiredLevel = 1, Season = "autumn,winter" },
+                new ShopOffer { OfferId = "offer_carrot", ItemCode = "seed_carrot", DisplayName = "Hạt Cà Rốt", UnitPrice = 30, RequiredLevel = 1, Season = "spring,summer" },
+                new ShopOffer { OfferId = "offer_tomato", ItemCode = "seed_tomato", DisplayName = "Hạt Cà Chua", UnitPrice = 50, RequiredLevel = 2, Season = "summer,autumn" },
+                new ShopOffer { OfferId = "offer_pumpkin", ItemCode = "seed_pumpkin", DisplayName = "Hạt Bí Ngô", UnitPrice = 100, RequiredLevel = 3, Season = "autumn,winter" },
+                new ShopOffer { OfferId = "offer_strawberry", ItemCode = "seed_strawberry", DisplayName = "Hạt Dâu Tây", UnitPrice = 80, RequiredLevel = 1, Season = "spring,summer" },
+                new ShopOffer { OfferId = "offer_corn", ItemCode = "seed_corn", DisplayName = "Hạt Bắp Ngô", UnitPrice = 60, RequiredLevel = 1, Season = "summer,autumn" },
+                new ShopOffer { OfferId = "offer_potato", ItemCode = "seed_potato", DisplayName = "Hạt Khoai Tây", UnitPrice = 45, RequiredLevel = 1, Season = "autumn,winter" }
             };
+            string season = TradingService.CurrentSeasonName;
+            pool.RemoveAll(o => !string.IsNullOrEmpty(o.Season) && !o.Season.Contains(season));
             long bucket = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 1800L;
             var rng = new System.Random((int)(bucket * 2654435761L));
             for (int i = pool.Count - 1; i > 0; i--)
@@ -54,12 +57,26 @@ namespace FarmLife.Trading
                 (pool[i], pool[j]) = (pool[j], pool[i]);
             }
             int take = Mathf.Min(4, pool.Count);
-            for (int i = 0; i < take; i++) defaultOffers.Add(pool[i]);
+            for (int i = 0; i < take; i++)
+            {
+                var offer = pool[i];
+                offer.SellPrice = System.Math.Max(1, offer.UnitPrice / 2);
+                offer.StockInitial = 20 + (int)((bucket + i * 7) % 21);
+                int sold = PlayerPrefs.GetInt(OfflineStockKey(bucket, offer.ItemCode), 0);
+                offer.Stock = Mathf.Max(0, offer.StockInitial - sold);
+                defaultOffers.Add(offer);
+            }
         }
 
-        public long GetDynamicPrice(ShopOffer offer)
+        private static string OfflineStockKey(long bucket, string itemCode) =>
+            $"farmlife_merchant_stock_{bucket}_{itemCode}";
+
+        public long GetDynamicPrice(ShopOffer offer) => offer != null ? offer.UnitPrice : 0;
+
+        public long GetSellPrice(string itemCode, long fallback)
         {
-            return tradingService != null ? tradingService.GetAiPriceForItem(offer.ItemCode, offer.UnitPrice) : offer.UnitPrice;
+            var offer = defaultOffers.Find(o => o.ItemCode == itemCode);
+            return offer != null && offer.SellPrice > 0 ? offer.SellPrice : fallback;
         }
 
         public async Task RefreshMarketPricesAsync()
@@ -78,6 +95,9 @@ namespace FarmLife.Trading
                         ItemCode = o.ItemCode,
                         DisplayName = string.IsNullOrEmpty(o.ItemName) ? o.ItemCode : o.ItemName,
                         UnitPrice = o.BuyPrice > 0 ? o.BuyPrice : 10,
+                        SellPrice = o.SellPrice > 0 ? o.SellPrice : 1,
+                        Stock = o.StockRemaining,
+                        StockInitial = o.StockInitial,
                         RequiredLevel = 1
                     });
                 }
@@ -95,6 +115,12 @@ namespace FarmLife.Trading
             if (levelController.Profile.Progression.Level < offer.RequiredLevel)
             {
                 GameEvents.TriggerNotification("Chưa đủ cấp", $"Cần cấp {offer.RequiredLevel} để mua {offer.DisplayName}!");
+                return false;
+            }
+
+            if (!offer.IsAvailable || (offer.Stock >= 0 && qty > offer.Stock))
+            {
+                GameEvents.TriggerNotification("Hết hàng", $"{offer.DisplayName} chỉ còn {Mathf.Max(0, offer.Stock)} trong chuyến này.");
                 return false;
             }
 
@@ -126,6 +152,10 @@ namespace FarmLife.Trading
                 }
 
                 await Task.WhenAll(levelController.RefreshWalletAsync(), inventoryController.Service.FetchInventoryAsync());
+
+                if (offer.Stock > 0) offer.Stock -= qty;
+                await tradingService.FetchMarketSnapshotAsync();
+
                 GameEvents.TriggerNotification("Mua hàng thành công", $"Đã mua {qty}x {offer.DisplayName}!");
                 return true;
             }
@@ -137,6 +167,11 @@ namespace FarmLife.Trading
             }
 
             levelController.Wallet.DeductCoins(totalCost);
+            long bucket = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 1800L;
+            string stockKey = OfflineStockKey(bucket, offer.ItemCode);
+            PlayerPrefs.SetInt(stockKey, PlayerPrefs.GetInt(stockKey, 0) + qty);
+            PlayerPrefs.Save();
+            if (offer.Stock > 0) offer.Stock -= qty;
             inventoryController.AddItemToBackpack(offer.ItemCode, qty, out _);
             GameEvents.TriggerNotification("Mua thành công", $"Đã mua {qty}x {offer.DisplayName} (-{totalCost} Coins).");
             return true;

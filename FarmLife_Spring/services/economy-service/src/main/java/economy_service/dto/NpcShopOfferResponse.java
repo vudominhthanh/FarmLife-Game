@@ -8,5 +8,7 @@ public record NpcShopOfferResponse(
         long sellPrice,
         long basePrice,
         String trend,
-        String iconAssetKey
+        String iconAssetKey,
+        int stockRemaining,
+        int stockInitial
 ) {}

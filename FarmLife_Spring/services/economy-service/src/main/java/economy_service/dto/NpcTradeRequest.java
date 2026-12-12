@@ -5,5 +5,6 @@ import jakarta.validation.constraints.Positive;
 
 public record NpcTradeRequest(
         @NotBlank String itemCode,
-        @Positive int quantity
+        @Positive int quantity,
+        String season
 ) {}

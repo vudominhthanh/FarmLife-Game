@@ -305,7 +305,7 @@ public class EconomyInventoryService {
                         locked.slotId(),
                         locked.slotIndex(),
                         reqItem.itemCode(),
-                        reqItem.quality(),
+                        locked.quality(),
                         locked.lockQty(),
                         event.reason(),
                         event.refId()

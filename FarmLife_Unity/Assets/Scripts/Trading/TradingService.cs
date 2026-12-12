@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using FarmLife.Core;
 using FarmLife.Core.Network;
 using UnityEngine;
+using FarmLife.TimeSystem;
 
 namespace FarmLife.Trading
 {
@@ -17,6 +18,11 @@ namespace FarmLife.Trading
         public List<PriceCandleResponse> SelectedCandles { get; private set; } = new();
         public List<NpcShopOfferDto> NpcOffers { get; private set; } = new();
         public List<VillagerOrderDto> VillagerOrders { get; private set; } = new();
+
+        public static string CurrentSeasonName =>
+            TimeController.Instance != null
+                ? TimeController.Instance.CurrentSeason.ToString().ToLowerInvariant()
+                : "spring";
 
         public void RegisterRealtimeHandlers()
         {
@@ -32,7 +38,7 @@ namespace FarmLife.Trading
 
             var listingsTask = ApiClient.Instance.GetAsync<PageResponse<MarketListingResponse>>(ApiEndpoints.MarketListings(itemCodeFilter));
             var tickersTask = ApiClient.Instance.GetAsync<List<MarketTickerResponse>>(ApiEndpoints.MarketTickers);
-            var offersTask = ApiClient.Instance.GetAsync<List<NpcShopOfferDto>>(ApiEndpoints.MarketNpcOffers);
+            var offersTask = ApiClient.Instance.GetAsync<List<NpcShopOfferDto>>(ApiEndpoints.MarketNpcOffers + "?season=" + CurrentSeasonName);
             await Task.WhenAll(listingsTask, tickersTask, offersTask);
 
             if (listingsTask.Result.IsSuccess && listingsTask.Result.Data?.Content != null)
@@ -72,9 +78,9 @@ namespace FarmLife.Trading
         public async Task<ApiResult<NpcTradeResponse>> NpcBuyAsync(string itemCode, int qty)
         {
             if (ApiClient.Instance == null) return ApiResult<NpcTradeResponse>.Fail(0, null, "No ApiClient", true);
-            var req = new NpcTradeRequest { ItemCode = itemCode, Quantity = qty };
+            var req = new NpcTradeRequest { ItemCode = itemCode, Quantity = qty, Season = CurrentSeasonName };
             var res = await ApiClient.Instance.PostAsync<NpcTradeRequest, NpcTradeResponse>(ApiEndpoints.MarketNpcBuy, req);
-            if (res.IsSuccess) GameEvents.TriggerMarketUpdated();
+            if (res.IsSuccess) await FetchMarketSnapshotAsync();
             return res;
         }
 
@@ -83,7 +89,7 @@ namespace FarmLife.Trading
             if (ApiClient.Instance == null) return ApiResult<NpcTradeResponse>.Fail(0, null, "No ApiClient", true);
             var req = new NpcTradeRequest { ItemCode = itemCode, Quantity = qty };
             var res = await ApiClient.Instance.PostAsync<NpcTradeRequest, NpcTradeResponse>(ApiEndpoints.MarketNpcSell, req);
-            if (res.IsSuccess) GameEvents.TriggerMarketUpdated();
+            if (res.IsSuccess) await FetchMarketSnapshotAsync();
             return res;
         }
 
@@ -92,7 +98,7 @@ namespace FarmLife.Trading
             if (ApiClient.Instance == null) return ApiResult<NpcTradeResponse>.Fail(0, null, "No ApiClient", true);
             var req = new FulfillVillagerOrderRequest { ItemCode = itemCode, Quantity = qty };
             var res = await ApiClient.Instance.PostAsync<FulfillVillagerOrderRequest, NpcTradeResponse>(ApiEndpoints.MarketVillagerOrderFulfill(orderId), req);
-            if (res.IsSuccess) GameEvents.TriggerMarketUpdated();
+            if (res.IsSuccess) await FetchMarketSnapshotAsync();
             return res;
         }
 
@@ -101,7 +107,7 @@ namespace FarmLife.Trading
             if (ApiClient.Instance == null) return ApiResult<NpcTradeResponse>.Fail(0, null, "No ApiClient", true);
             var req = new FulfillVillagerBundleRequest { BundleId = bundleId, Items = items ?? new List<FulfillVillagerOrderRequest>() };
             var res = await ApiClient.Instance.PostAsync<FulfillVillagerBundleRequest, NpcTradeResponse>(ApiEndpoints.MarketVillagerOrderBundleFulfill, req);
-            if (res.IsSuccess) GameEvents.TriggerMarketUpdated();
+            if (res.IsSuccess) await FetchMarketSnapshotAsync();
             return res;
         }
 
@@ -136,6 +142,14 @@ namespace FarmLife.Trading
             if (ApiClient.Instance == null) return ApiResult<MarketOrderResponse>.Fail(0, null, "No ApiClient", true);
             var req = new BuyOrderRequest { Quantity = qty };
             var res = await ApiClient.Instance.PostAsync<BuyOrderRequest, MarketOrderResponse>(ApiEndpoints.MarketBuyListing(listingId), req);
+            if (res.IsSuccess) await FetchMarketSnapshotAsync();
+            return res;
+        }
+
+        public async Task<ApiResult<bool>> CancelListingAsync(string listingId)
+        {
+            if (ApiClient.Instance == null) return ApiResult<bool>.Fail(0, null, "No ApiClient", true);
+            var res = await ApiClient.Instance.DeleteAsync(ApiEndpoints.MarketCancelListing(listingId));
             if (res.IsSuccess) await FetchMarketSnapshotAsync();
             return res;
         }

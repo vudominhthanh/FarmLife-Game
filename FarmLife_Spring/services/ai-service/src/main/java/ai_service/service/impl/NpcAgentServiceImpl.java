@@ -31,6 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +42,7 @@ import java.util.*;
 public class NpcAgentServiceImpl implements NpcAgentService {
 
     private static final int MAX_MEMORY_CHARS = 650;
+    private final ExecutorService llmExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     private final AiProperties aiProperties;
     private final NpcAgentRepository npcAgentRepository;
@@ -82,9 +87,10 @@ public class NpcAgentServiceImpl implements NpcAgentService {
 
                 Kiến thức thế giới FarmLife liên quan (chỉ dùng nếu người chơi hỏi về cơ chế game):
                 %s
-
+        
                 Người chơi nói: "%s"
                 Hãy trả lời bằng tiếng Việt đúng tính cách của bạn, tự nhiên, ngắn gọn tối đa 3 câu.
+                Nếu phần kiến thức ở trên ghi "(Không có dữ liệu cẩm nang bổ sung)" và người chơi hỏi về cơ chế, số liệu hoặc tính năng của game, hãy nói rõ bạn chưa thấy thông tin đó trong cẩm nang, tuyệt đối không tự bịa số liệu hay tính năng. Chào hỏi và trò chuyện tính cách thì vẫn trả lời bình thường.
                 """,
                 npc.getPersonaPrompt(),
                 npc.getRole().name(),
@@ -111,7 +117,10 @@ public class NpcAgentServiceImpl implements NpcAgentService {
                         .model(modelName)
                         .temperature(0.5)
                         .build();
-                response = chatModel.call(new Prompt(prompt, options));
+                response = CompletableFuture
+                        .supplyAsync(() -> chatModel.call(new Prompt(prompt, options)), llmExecutor)
+                        .orTimeout(Math.max(1000L, aiProperties.getRag().getChatTimeoutMs()), TimeUnit.MILLISECONDS)
+                        .join();
                 String rawText = response != null && response.getResult() != null
                         ? response.getResult().getOutput().getText()
                         : null;
@@ -151,7 +160,7 @@ public class NpcAgentServiceImpl implements NpcAgentService {
 
         // Transition FSM when IDLE
         FsmState oldState = npc.getFsmState();
-        if (oldState == FsmState.IDLE) {
+        if (oldState == FsmState.IDLE && npc.getRole() != NpcRole.MERCHANT) {
             FsmState targetState = npc.getRole() == NpcRole.MERCHANT ? FsmState.TRADING : FsmState.WORKING;
             npc.setFsmState(targetState);
             npc.setLastStateChangeAt(Instant.now());

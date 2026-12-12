@@ -15,25 +15,6 @@ public interface KnowledgeChunkRepository extends JpaRepository<KnowledgeChunk, 
 
     @Query(value = """
             SELECT * FROM ai.knowledge_chunks c
-            ORDER BY c.embedding <=> cast(:embedding as vector)
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<KnowledgeChunk> findSimilarChunks(@Param("embedding") String embedding, @Param("limit") int limit);
-
-    @Query(value = """
-            SELECT * FROM ai.knowledge_chunks c
-            WHERE c.doc_category = :category
-            ORDER BY c.embedding <=> cast(:embedding as vector)
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<KnowledgeChunk> findSimilarChunksByCategory(
-            @Param("category") String category,
-            @Param("embedding") String embedding,
-            @Param("limit") int limit
-    );
-
-    @Query(value = """
-            SELECT * FROM ai.knowledge_chunks c
             WHERE (c.embedding <=> cast(:embedding as vector)) <= :maxDistance
             ORDER BY c.embedding <=> cast(:embedding as vector)
             LIMIT :limit

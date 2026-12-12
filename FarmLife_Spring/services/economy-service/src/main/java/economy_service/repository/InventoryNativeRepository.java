@@ -17,7 +17,7 @@ public class InventoryNativeRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    public record LockedSlot(UUID slotId, short slotIndex, int lockQty, int quantityAfterLock, int lockedQuantityAfter) {}
+    public record LockedSlot(UUID slotId, short slotIndex, int lockQty, int quantityAfterLock, int lockedQuantityAfter, short quality) {}
 
     public record PatternAResult(InventorySlotDelta slotDelta, boolean overflowToMailbox) {}
 
@@ -36,106 +36,104 @@ public class InventoryNativeRepository {
                 "SELECT pg_advisory_xact_lock(hashtext('" + inventoryId + "'))"
         );
 
-        String patternAUpdateSql = """
-                WITH target AS (
-                    SELECT i.slot_id
-                    FROM economy.inventory_items i
-                    JOIN economy.items_catalog c ON c.item_code = i.item_code
-                    WHERE i.inventory_id = :invId
-                      AND i.item_code = :itemCode
-                      AND i.quality = :quality
-                      AND i.quantity + :addQty <= c.max_stack
-                    ORDER BY i.slot_index ASC
+        Integer maxStackBoxed = jdbc.queryForObject(
+                "SELECT CASE WHEN stackable THEN max_stack ELSE 1 END FROM economy.items_catalog WHERE item_code = :itemCode",
+                new MapSqlParameterSource().addValue("itemCode", itemCode), Integer.class);
+        int maxStack = maxStackBoxed == null || maxStackBoxed < 1 ? 999 : maxStackBoxed;
+
+        int remaining = addQty;
+        InventorySlotDelta lastDelta = null;
+
+        while (remaining > 0) {
+            List<Object[]> slots = jdbc.query("""
+                    SELECT slot_id, slot_index, quantity, locked_quantity
+                    FROM economy.inventory_items
+                    WHERE inventory_id = :invId AND item_code = :itemCode AND quality = :quality
+                      AND quantity < :maxStack
+                    ORDER BY slot_index ASC
                     LIMIT 1
                     FOR UPDATE
-                )
-                UPDATE economy.inventory_items i
-                SET quantity = i.quantity + :addQty,
-                    version  = i.version + 1
-                FROM target
-                WHERE i.slot_id = target.slot_id
-                RETURNING i.slot_id, i.slot_index, i.quantity, i.locked_quantity
-                """;
+                    """, new MapSqlParameterSource()
+                            .addValue("invId", inventoryId)
+                            .addValue("itemCode", itemCode)
+                            .addValue("quality", quality)
+                            .addValue("maxStack", maxStack),
+                    (rs, rowNum) -> new Object[]{
+                            UUID.fromString(rs.getString("slot_id")),
+                            rs.getShort("slot_index"),
+                            rs.getInt("quantity"),
+                            rs.getInt("locked_quantity")});
+            if (slots.isEmpty()) break;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("invId", inventoryId)
-                .addValue("itemCode", itemCode)
-                .addValue("quality", quality)
-                .addValue("addQty", addQty);
+            UUID slotId = (UUID) slots.get(0)[0];
+            short slotIndex = (Short) slots.get(0)[1];
+            int currentQty = (Integer) slots.get(0)[2];
+            int lockedQty = (Integer) slots.get(0)[3];
+            int add = Math.min(remaining, maxStack - currentQty);
 
-        List<InventorySlotDelta> updated = jdbc.query(patternAUpdateSql, params, (rs, rowNum) ->
-                new InventorySlotDelta(
-                        UUID.fromString(rs.getString("slot_id")),
-                        rs.getShort("slot_index"),
-                        itemCode,
-                        addQty,
-                        rs.getInt("quantity"),
-                        rs.getInt("locked_quantity"),
-                        quality
-                ));
-
-        if (!updated.isEmpty()) {
-            InventorySlotDelta delta = updated.get(0);
-            insertItemTransaction(inventoryId, delta.slotId(), itemCode, addQty, reason, refId);
-            return new PatternAResult(delta, false);
+            jdbc.update("""
+                    UPDATE economy.inventory_items
+                    SET quantity = quantity + :add, version = version + 1
+                    WHERE slot_id = :slotId
+                    """, new MapSqlParameterSource().addValue("add", add).addValue("slotId", slotId));
+            insertItemTransaction(inventoryId, slotId, itemCode, add, reason, refId);
+            lastDelta = new InventorySlotDelta(slotId, slotIndex, itemCode, add, currentQty + add, lockedQty, quality);
+            remaining -= add;
         }
 
-        String freeSlotSql = """
-                SELECT gs.idx
-                FROM generate_series(0, :maxIdx) AS gs(idx)
-                LEFT JOIN economy.inventory_items i
-                  ON i.inventory_id = :invId AND i.slot_index = gs.idx
-                WHERE i.slot_id IS NULL
-                ORDER BY gs.idx ASC
-                LIMIT 1
-                """;
+        while (remaining > 0) {
+            List<Short> freeSlots = jdbc.query("""
+                    SELECT gs.idx
+                    FROM generate_series(0, :maxIdx) AS gs(idx)
+                    LEFT JOIN economy.inventory_items i
+                      ON i.inventory_id = :invId AND i.slot_index = gs.idx
+                    WHERE i.slot_id IS NULL
+                    ORDER BY gs.idx ASC
+                    LIMIT 1
+                    """, new MapSqlParameterSource()
+                            .addValue("maxIdx", capacity - 1)
+                            .addValue("invId", inventoryId),
+                    (rs, rowNum) -> rs.getShort("idx"));
+            if (freeSlots.isEmpty()) break;
 
-        List<Short> freeSlots = jdbc.query(
-                freeSlotSql,
-                new MapSqlParameterSource().addValue("maxIdx", capacity - 1).addValue("invId", inventoryId),
-                (rs, rowNum) -> rs.getShort("idx")
-        );
-
-        if (!freeSlots.isEmpty()) {
             short freeIdx = freeSlots.get(0);
+            int add = Math.min(remaining, maxStack);
             UUID newSlotId = UUID.randomUUID();
-            String insertSlotSql = """
+            jdbc.update("""
                     INSERT INTO economy.inventory_items
                         (slot_id, inventory_id, slot_index, item_code, quantity, locked_quantity, quality, instance_data, version)
                     VALUES
                         (:slotId, :invId, :slotIndex, :itemCode, :qty, 0, :quality, '{}'::jsonb, 0)
-                    """;
-            jdbc.update(insertSlotSql, new MapSqlParameterSource()
+                    """, new MapSqlParameterSource()
                     .addValue("slotId", newSlotId)
                     .addValue("invId", inventoryId)
                     .addValue("slotIndex", freeIdx)
                     .addValue("itemCode", itemCode)
-                    .addValue("qty", addQty)
+                    .addValue("qty", add)
                     .addValue("quality", quality));
-
-            insertItemTransaction(inventoryId, newSlotId, itemCode, addQty, reason, refId);
-            InventorySlotDelta delta = new InventorySlotDelta(
-                    newSlotId, freeIdx, itemCode, addQty, addQty, 0, quality
-            );
-            return new PatternAResult(delta, false);
+            insertItemTransaction(inventoryId, newSlotId, itemCode, add, reason, refId);
+            lastDelta = new InventorySlotDelta(newSlotId, freeIdx, itemCode, add, add, 0, quality);
+            remaining -= add;
         }
 
-        String mailboxSql = """
-                INSERT INTO economy.mailbox_items
-                    (mail_item_id, player_id, item_code, quantity, quality, source_type, ref_id)
-                VALUES
-                    (:mailId, :playerId, :itemCode, :qty, :quality, :sourceType, :refId)
-                """;
-        jdbc.update(mailboxSql, new MapSqlParameterSource()
-                .addValue("mailId", UUID.randomUUID())
-                .addValue("playerId", playerId)
-                .addValue("itemCode", itemCode)
-                .addValue("qty", addQty)
-                .addValue("quality", quality)
-                .addValue("sourceType", overflowSourceType.name())
-                .addValue("refId", refId));
+        if (remaining > 0) {
+            jdbc.update("""
+                    INSERT INTO economy.mailbox_items
+                        (mail_item_id, player_id, item_code, quantity, quality, source_type, ref_id)
+                    VALUES
+                        (:mailId, :playerId, :itemCode, :qty, :quality, :sourceType, :refId)
+                    """, new MapSqlParameterSource()
+                    .addValue("mailId", UUID.randomUUID())
+                    .addValue("playerId", playerId)
+                    .addValue("itemCode", itemCode)
+                    .addValue("qty", remaining)
+                    .addValue("quality", quality)
+                    .addValue("sourceType", overflowSourceType.name())
+                    .addValue("refId", refId));
+            return new PatternAResult(lastDelta, true);
+        }
 
-        return new PatternAResult(null, true);
+        return new PatternAResult(lastDelta, false);
     }
 
     public List<LockedSlot> lockItemsPatternB(
@@ -146,11 +144,11 @@ public class InventoryNativeRepository {
     ) {
         String patternBSql = """
                 WITH available AS (
-                    SELECT slot_id, slot_index, quantity - locked_quantity AS avail
-                    FROM economy.inventory_items
-                    WHERE inventory_id = :invId
+                      SELECT slot_id, slot_index, quality, quantity - locked_quantity AS avail
+                      FROM economy.inventory_items
+                      WHERE inventory_id = :invId
                       AND item_code = :itemCode
-                      AND quality = :quality
+                      AND (:quality < 0 OR quality = :quality)
                       AND quantity - locked_quantity > 0
                     ORDER BY slot_index ASC
                     FOR UPDATE
@@ -177,7 +175,7 @@ public class InventoryNativeRepository {
                 FROM to_lock t
                 WHERE i.slot_id = t.slot_id
                   AND t.lock_qty > 0
-                RETURNING i.slot_id, i.slot_index, t.lock_qty, i.quantity, i.locked_quantity
+                RETURNING i.slot_id, i.slot_index, t.lock_qty, i.quantity, i.locked_quantity, t.quality
                 """;
 
         return jdbc.query(
@@ -192,7 +190,8 @@ public class InventoryNativeRepository {
                         rs.getShort("slot_index"),
                         rs.getInt("lock_qty"),
                         rs.getInt("quantity"),
-                        rs.getInt("locked_quantity")
+                        rs.getInt("locked_quantity"),
+                        rs.getShort("quality")
                 )
         );
     }
