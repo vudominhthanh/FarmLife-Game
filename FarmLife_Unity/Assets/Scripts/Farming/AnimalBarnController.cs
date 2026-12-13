@@ -1,9 +1,10 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using FarmLife.Core;
 using FarmLife.Core.Network;
-using UnityEngine;
 using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
 
 namespace FarmLife.Farming
 {
@@ -38,8 +39,19 @@ namespace FarmLife.Farming
             if (res.IsSuccess && res.Data != null)
             {
                 GameEvents.TriggerNotification("Chăn nuôi", $"Đang mua {res.Data.Name}, chờ trừ vàng...");
-                await Task.Delay(1500);
-                await LoadAnimalsAsync();
+
+                int beforeCount = Animals.Count(a => a.AnimalTypeCode == animalTypeCode);
+                for (int i = 0; i < 10; i++)
+                {
+                    await Task.Delay(500);
+                    await LoadAnimalsAsync();
+                    if (GameManager.Instance != null)
+                        await GameManager.Instance.LevelController.RefreshWalletAsync();
+
+                    int afterCount = Animals.Count(a => a.AnimalTypeCode == animalTypeCode);
+                    if (afterCount > beforeCount) break;
+                }
+
                 return true;
             }
             GameEvents.TriggerNotification("Không thể mua", res.FriendlyErrorMessage);

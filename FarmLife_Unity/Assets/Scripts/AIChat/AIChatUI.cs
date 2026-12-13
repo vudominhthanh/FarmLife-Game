@@ -39,10 +39,10 @@ namespace FarmLife.AIChat
 
         public void Bind(AIChatController ctrl, PlayerProfile p)
         {
-            if (bound) return;
-            bound = true;
             controller = ctrl;
             profile = p;
+            if (bound) return;
+            bound = true;
             if (sideDrawer == null) sideDrawer = GetComponent<SideDrawerPanel>();
             if (sideDrawer != null)
             {

@@ -115,6 +115,31 @@ namespace FarmLife.Farming
             }
             Debug.Log($"[Farming] Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} views={found.Length} serverPlots={service?.ServerPlots?.Count ?? 0} farmId={service?.ActiveFarmId}");
             SyncPlotsFromServer();
+
+            int plantedServer = 0;
+            int viewsWithCrop = 0;
+            int missingCropData = 0;
+            string sampleCrop = "";
+
+            if (service?.ServerPlots != null)
+            {
+                foreach (var p in service.ServerPlots)
+                {
+                    if (p.ActivePlanting == null) continue;
+                    plantedServer++;
+                    sampleCrop = p.ActivePlanting.CropCode;
+                    if (GetCropData(p.ActivePlanting.CropCode) == null)
+                        missingCropData++;
+                }
+            }
+
+            foreach (var view in plotViews.Values)
+            {
+                if (view != null && view.PlotState?.Crop != null)
+                    viewsWithCrop++;
+            }
+
+            Debug.Log($"[Farming] Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} views={found.Length} serverPlots={service?.ServerPlots?.Count ?? 0} plantedServer={plantedServer} viewsWithCrop={viewsWithCrop} missingCropData={missingCropData} sampleCrop={sampleCrop} catalog={cropCatalog.Count}");
         }
 
         public void SyncPlotsFromServer()
@@ -142,6 +167,15 @@ namespace FarmLife.Farming
 
             var allViews = new List<CropPlot>(plotViews.Values);
             allViews.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+            if (allViews.Count == service.ServerPlots.Count)
+            {
+                for (int i = 0; i < allViews.Count; i++)
+                {
+                    BindServerPlotToView(allViews[i], service.ServerPlots[i]);
+                }
+                return;
+            }
 
             var boundViews = new HashSet<CropPlot>();
             var unmatchedServer = new List<PlotResponse>();

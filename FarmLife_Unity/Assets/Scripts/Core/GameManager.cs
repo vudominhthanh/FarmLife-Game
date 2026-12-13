@@ -108,7 +108,7 @@ namespace FarmLife.Core
             EnsureSingleEventSystem();
             BindSceneViewsAndUI();
             PlacePlayerAtSpawn();
-            RefreshAfterSceneLoad();
+            RefreshAfterSceneLoad(generation);
             rebindRoutine = null;
         }
 
@@ -136,30 +136,31 @@ namespace FarmLife.Core
             if (keep != null) keep.gameObject.SetActive(true);
         }
 
-        private async void RefreshAfterSceneLoad()
+        private async void RefreshAfterSceneLoad(int generation)
         {
             FindUi<HUDController>()?.UpdateAll();
             FindUi<ContainerUI>()?.RefreshAll();
 
             if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode) return;
 
-            try
+            async Task Safe(Task task, string name)
             {
-                await Task.WhenAll(
-                    LevelController.LoadFromBackendAsync(),
-                    InventoryCtrl.Service.FetchInventoryAsync(),
-                    InventoryCtrl.Service.FetchContainersFromServerAsync(),
-                    FarmingCtrl.Service.FetchMyFarmAsync()
-                );
+                try { await task; }
+                catch (Exception ex) { Debug.LogWarning($"[GameManager] {name} failed: {ex.Message}"); }
+            }
 
-                FindUi<HUDController>()?.UpdateAll();
-                FindUi<ContainerUI>()?.RefreshAll();
-                FarmingCtrl.RegisterScenePlots();
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[GameManager] Refresh after scene load failed: {ex.Message}");
-            }
+            await Task.WhenAll(
+                Safe(LevelController.LoadFromBackendAsync(), "profile/wallet"),
+                Safe(InventoryCtrl.Service.FetchInventoryAsync(), "inventory"),
+                Safe(InventoryCtrl.Service.FetchContainersFromServerAsync(), "containers"),
+                Safe(FarmingCtrl.Service.FetchMyFarmAsync(), "farm/plots")
+            );
+
+            if (generation != sceneLoadGeneration) return;
+
+            FindUi<HUDController>()?.UpdateAll();
+            FindUi<ContainerUI>()?.RefreshAll();
+            FarmingCtrl.SyncPlotsFromServer();
         }
 
         private void PlacePlayerAtSpawn()
