@@ -160,7 +160,6 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
         safe.remove("pendingDeposits");
         safe.remove("containerType");
         nextMeta.putAll(safe);
-        nextMeta.putAll(request.stateMetadata());
         obj.setStateMetadata(nextMeta);
         return mapper.toPlacedObjectResponse(placedObjectRepository.save(obj));
     }

@@ -29,7 +29,7 @@ public class WorldOutboxRelayScheduler {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
 
-    @Scheduled(fixedDelayString = "${farmlife.outbox.relay-interval-ms:2000}")
+    @Scheduled(fixedDelayString = "${farmlife.outbox.relay-interval-ms:200}")
     @Transactional
     public void relayOutboxEvents() {
         List<OutboxEvent> pendingEvents = outboxEventRepository.findByStatusOrderByCreatedAtAsc(

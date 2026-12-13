@@ -327,7 +327,7 @@ public class EconomyInventoryService {
                         event.refId(),
                         true,
                         null,
-                        event.items()
+                        actualItems
                 )
         );
         outboxService.enqueue(
