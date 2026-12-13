@@ -51,6 +51,7 @@ namespace FarmLife.Core
 
         private Coroutine rebindRoutine;
         private int sceneLoadGeneration;
+        private bool sceneTransitionLoading;
 
         private void Awake()
         {
@@ -98,6 +99,16 @@ namespace FarmLife.Core
             rebindRoutine = StartCoroutine(RebindAfterSceneLoad(generation));
         }
 
+        public void BeginSceneTransition()
+        {
+            sceneTransitionLoading = true;
+        }
+
+        public void CancelSceneTransition()
+        {
+            sceneTransitionLoading = false;
+        }
+
         private IEnumerator RebindAfterSceneLoad(int generation)
         {
             yield return null;
@@ -105,11 +116,48 @@ namespace FarmLife.Core
 
             if (generation != sceneLoadGeneration) yield break;
 
+            PauseManager.Instance?.ClearAllPauses();
             EnsureSingleEventSystem();
             BindSceneViewsAndUI();
             PlacePlayerAtSpawn();
-            RefreshAfterSceneLoad(generation);
+            _ = FinishSceneTransitionAsync(generation);
             rebindRoutine = null;
+        }
+
+        private async Task FinishSceneTransitionAsync(int generation)
+        {
+            try
+            {
+                Task refreshTask = RefreshAfterSceneLoad(generation);
+                Task completedTask = await Task.WhenAny(refreshTask, Task.Delay(5000));
+
+                if (completedTask == refreshTask)
+                {
+                    await refreshTask;
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        "[GameManager] Refresh sau chuyển scene quá 5 giây; ẩn màn hình chờ để tránh khóa game.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[GameManager] Refresh sau chuyển scene lỗi: {ex.Message}");
+            }
+
+            if (generation != sceneLoadGeneration) return;
+            if (!sceneTransitionLoading) return;
+
+            sceneTransitionLoading = false;
+
+            SessionLoadingScreen loading = SessionLoadingScreen.Instance;
+            if (loading != null && loading.IsShowing)
+            {
+                await loading.FadeOutAndHideAsync(
+                    fadeOutDuration: 0.35f,
+                    minDisplayDuration: 0.45f);
+            }
         }
 
         private static void EnsureSingleEventSystem()
@@ -136,7 +184,7 @@ namespace FarmLife.Core
             if (keep != null) keep.gameObject.SetActive(true);
         }
 
-        private async void RefreshAfterSceneLoad(int generation)
+        private async Task RefreshAfterSceneLoad(int generation)
         {
             FindUi<HUDController>()?.UpdateAll();
             FindUi<ContainerUI>()?.RefreshAll();
@@ -342,6 +390,9 @@ namespace FarmLife.Core
                 move.BindProfile(LevelController.Profile);
                 SettingsCtrl.Bind(move);
             }
+
+            if (FarmingCtrl == null)
+                FarmingCtrl = FindAnyObjectByType<FarmingController>();
 
             var toolCtrl = FindAnyObjectByType<PlayerToolController>();
             if (toolCtrl != null) toolCtrl.Bind(FarmingCtrl, InventoryCtrl, EnergyCtrl);

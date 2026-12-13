@@ -20,6 +20,7 @@ import world_service.dto.PlotResponse;
 import world_service.entity.*;
 import world_service.entity.enums.OutboxStatus;
 import world_service.entity.enums.PlantingStatus;
+import world_service.entity.enums.PlotSoilState;
 import world_service.mapper.WorldMapper;
 import world_service.repository.*;
 
@@ -40,17 +41,42 @@ public class PlantingServiceImpl implements PlantingService {
     private final WorldMapper mapper;
     private final ObjectMapper objectMapper;
 
-    @Override
-    @Transactional
-    public ActivePlantingResponse plantCrop(UUID farmId, UUID plotId, UUID playerId, PlantCropRequest request) {
+    private Plot requirePlotInFarm(UUID farmId, UUID plotId) {
         Plot plot = plotRepository.findById(plotId)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot not found: " + plotId));
-
         if (!plot.getFarm().getFarmId().equals(farmId)) {
             throw new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot does not belong to farm: " + farmId);
         }
+        return plot;
+    }
+
+    @Override
+    @Transactional
+    public PlotResponse tillPlot(UUID farmId, UUID plotId, UUID playerId) {
+        Plot plot = requirePlotInFarm(farmId, plotId);
         if (plot.isLocked()) {
             throw new BusinessException(CommonErrorCode.PLOT_LOCKED, "Plot is locked");
+        }
+        if (activePlantingRepository.findByPlot_PlotId(plotId).isPresent()) {
+            throw new BusinessException(CommonErrorCode.PLOT_OCCUPIED, "Plot already has an active planting");
+        }
+        if (plot.getSoilState() == PlotSoilState.EMPTY) {
+            plot.setSoilState(PlotSoilState.TILLED);
+            plot.setLastWateredAt(null);
+            plotRepository.save(plot);
+        }
+        return mapper.toPlotResponse(plot, null);
+    }
+
+    @Override
+    @Transactional
+    public ActivePlantingResponse plantCrop(UUID farmId, UUID plotId, UUID playerId, PlantCropRequest request) {
+        Plot plot = requirePlotInFarm(farmId, plotId);
+        if (plot.isLocked()) {
+            throw new BusinessException(CommonErrorCode.PLOT_LOCKED, "Plot is locked");
+        }
+        if (plot.getSoilState() == PlotSoilState.EMPTY) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Plot must be tilled before planting");
         }
 
         // Check if existing planting is on plot
@@ -100,7 +126,8 @@ public class PlantingServiceImpl implements PlantingService {
                 .plantedAt(now)
                 .nextStageAt(nextStageAt)
                 .readyAt(readyAt)
-                .watered(false)
+                .watered(plot.getSoilState() == PlotSoilState.WATERED)
+                .lastWateredAt(plot.getSoilState() == PlotSoilState.WATERED ? plot.getLastWateredAt() : null)
                 .harvestCount((short) 0)
                 .withered(false)
                 .reservationId(reservationId)
@@ -160,16 +187,25 @@ public class PlantingServiceImpl implements PlantingService {
         }
     }
 
-    @Override
-    @Transactional
     public PlotResponse waterPlot(UUID farmId, UUID plotId, UUID playerId) {
-        Plot plot = plotRepository.findById(plotId)
-                .orElseThrow(() -> new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot not found: " + plotId));
+        Plot plot = requirePlotInFarm(farmId, plotId);
+        if (plot.isLocked()) {
+            throw new BusinessException(CommonErrorCode.PLOT_LOCKED, "Plot is locked");
+        }
 
         ActivePlanting planting = activePlantingRepository.findByPlot_PlotId(plotId).orElse(null);
+        if (planting == null && plot.getSoilState() == PlotSoilState.EMPTY) {
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Plot must be tilled before watering");
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        plot.setSoilState(PlotSoilState.WATERED);
+        plot.setLastWateredAt(now);
+        plotRepository.save(plot);
+
         if (planting != null) {
             planting.setWatered(true);
-            planting.setLastWateredAt(OffsetDateTime.now());
+            planting.setLastWateredAt(now);
             activePlantingRepository.save(planting);
         }
 
@@ -179,8 +215,7 @@ public class PlantingServiceImpl implements PlantingService {
     @Override
     @Transactional
     public HarvestResponse harvestCrop(UUID farmId, UUID plotId, UUID playerId) {
-        Plot plot = plotRepository.findById(plotId)
-                .orElseThrow(() -> new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot not found: " + plotId));
+        Plot plot = requirePlotInFarm(farmId, plotId);
 
         ActivePlanting planting = activePlantingRepository.findByPlot_PlotId(plotId)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "No crop planted on plot: " + plotId));
@@ -233,12 +268,16 @@ public class PlantingServiceImpl implements PlantingService {
             planting.setReadyAt(now.plusSeconds(crop.getRegrowSec()));
             planting.setStatus(PlantingStatus.GROWING);
             planting.setWatered(false);
+            planting.setLastWateredAt(null);
             planting.setHarvestCount((short) (planting.getHarvestCount() + 1));
             activePlantingRepository.save(planting);
         } else {
             // Non-regrow: clear plot
             activePlantingRepository.delete(planting);
         }
+        plot.setSoilState(PlotSoilState.TILLED);
+        plot.setLastWateredAt(null);
+        plotRepository.save(plot);
 
         log.info("Harvested crop {} on plot {} yielding {} items", crop.getCropCode(), plotId, baseYield);
         return new HarvestResponse(plotId, crop.getHarvestItemCode(), baseYield, quality, expReward);
@@ -247,17 +286,16 @@ public class PlantingServiceImpl implements PlantingService {
     @Override
     @Transactional
     public PlotResponse clearPlot(UUID farmId, UUID plotId, UUID playerId) {
-        Plot plot = plotRepository.findById(plotId)
-                .orElseThrow(() -> new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot not found: " + plotId));
+        Plot plot = requirePlotInFarm(farmId, plotId);
 
-        if (!plot.getFarm().getFarmId().equals(farmId)) {
-            throw new BusinessException(CommonErrorCode.PLOT_NOT_FOUND, "Plot does not belong to farm: " + farmId);
-        }
-
-        activePlantingRepository.findByPlot_PlotId(plotId).ifPresent(planting -> {
-            activePlantingRepository.delete(planting);
+        Optional<ActivePlanting> plantingOpt = activePlantingRepository.findByPlot_PlotId(plotId);
+        if (plantingOpt.isPresent()) {
+            activePlantingRepository.delete(plantingOpt.get());
+            plot.setSoilState(PlotSoilState.TILLED);
+            plot.setLastWateredAt(null);
+            plotRepository.save(plot);
             log.info("Cleared planting on plot {} by player {}", plotId, playerId);
-        });
+        }
 
         return mapper.toPlotResponse(plot, null);
     }

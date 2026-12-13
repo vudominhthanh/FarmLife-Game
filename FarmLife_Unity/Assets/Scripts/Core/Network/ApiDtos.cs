@@ -153,6 +153,8 @@ namespace FarmLife.Core.Network
         [JsonProperty("soilQuality")] public short SoilQuality;
         [JsonProperty("terrainType")] public string TerrainType;
         [JsonProperty("locked")] public bool Locked;
+        [JsonProperty("soilState")] public string SoilState;
+        [JsonProperty("lastWateredAt")] public string LastWateredAt;
         [JsonProperty("activePlanting")] public ActivePlantingResponse ActivePlanting;
     }
 

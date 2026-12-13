@@ -20,6 +20,16 @@ public class PlotController {
 
     private final PlantingService plantingService;
 
+    @PostMapping("/till")
+    @Idempotent
+    public ResponseEntity<PlotResponse> tillPlot(
+            @PathVariable UUID farmId,
+            @PathVariable UUID plotId,
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(plantingService.tillPlot(farmId, plotId, playerId));
+    }
+
     @PostMapping("/plant")
     public ResponseEntity<ActivePlantingResponse> plantCrop(
             @PathVariable UUID farmId,
@@ -31,6 +41,7 @@ public class PlotController {
     }
 
     @PostMapping("/water")
+    @Idempotent
     public ResponseEntity<PlotResponse> waterPlot(
             @PathVariable UUID farmId,
             @PathVariable UUID plotId,

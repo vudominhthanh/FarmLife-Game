@@ -88,6 +88,18 @@ namespace FarmLife.Farming
             return ServerPlots;
         }
 
+        public async Task<ApiResult<PlotResponse>> TillPlotAsync(string plotId)
+        {
+            if (string.IsNullOrEmpty(ActiveFarmId) || ApiClient.Instance == null)
+                return ApiResult<PlotResponse>.Fail(0, null, "No farm loaded", true);
+
+            var res = await ApiClient.Instance.PostAsync<object, PlotResponse>(
+                ApiEndpoints.PlotTill(ActiveFarmId, plotId), null
+            );
+            if (res.IsSuccess && res.Data != null) ReplaceServerPlot(res.Data);
+            return res;
+        }
+
         public async Task<ApiResult<ActivePlantingResponse>> PlantCropAsync(string plotId, string cropCode)
         {
             if (string.IsNullOrEmpty(ActiveFarmId) || ApiClient.Instance == null)
@@ -104,9 +116,11 @@ namespace FarmLife.Farming
             if (string.IsNullOrEmpty(ActiveFarmId) || ApiClient.Instance == null)
                 return ApiResult<PlotResponse>.Fail(0, null, "No farm loaded", true);
 
-            return await ApiClient.Instance.PostAsync<object, PlotResponse>(
+            var res = await ApiClient.Instance.PostAsync<object, PlotResponse>(
                 ApiEndpoints.PlotWater(ActiveFarmId, plotId), null
             );
+            if (res.IsSuccess && res.Data != null) ReplaceServerPlot(res.Data);
+            return res;
         }
 
         public async Task<ApiResult<HarvestResponse>> HarvestCropAsync(string plotId)
@@ -124,9 +138,19 @@ namespace FarmLife.Farming
             if (string.IsNullOrEmpty(ActiveFarmId) || ApiClient.Instance == null)
                 return ApiResult<PlotResponse>.Fail(0, null, "No farm loaded", true);
 
-            return await ApiClient.Instance.PostAsync<object, PlotResponse>(
-                ApiEndpoints.PlotClear(ActiveFarmId, plotId), null
+            var res = await ApiClient.Instance.PostAsync<object, PlotResponse>(
+               ApiEndpoints.PlotClear(ActiveFarmId, plotId), null
             );
+            if (res.IsSuccess && res.Data != null) ReplaceServerPlot(res.Data);
+            return res;
+        }
+
+        private void ReplaceServerPlot(PlotResponse updated)
+        {
+            if (updated == null || string.IsNullOrEmpty(updated.PlotId)) return;
+            int index = ServerPlots.FindIndex(p => p != null && p.PlotId == updated.PlotId);
+            if (index >= 0) ServerPlots[index] = updated;
+            else ServerPlots.Add(updated);
         }
 
         public async Task<bool> SyncOfflineActionsAsync(List<ReplayActionDto> actions)

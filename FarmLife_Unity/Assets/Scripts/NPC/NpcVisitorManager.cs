@@ -42,6 +42,64 @@ namespace FarmLife.NPC
 
         private TradingService tradingService;
         private VillagerOrderController villagerController;
+        private bool restoreRememberedPosition = false;
+
+        // Presentation state survives Home -> Farm -> Home even though this
+        // manager and the NPC object belong to the Home scene.
+        private static string rememberedSessionKey;
+        private static long rememberedBucket = -1;
+        private static NpcRoleType? rememberedRole = null;
+        private static string rememberedCode;
+        private static long rememberedExpiresAtUtc = 0;
+        private static WalkState rememberedWalkState = WalkState.Hidden;
+        private static Vector3 rememberedPosition;
+        private static bool hasRememberedPosition = false;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRememberedVisitor()
+        {
+            rememberedSessionKey = null;
+            rememberedBucket = -1;
+            rememberedRole = null;
+            rememberedCode = null;
+            rememberedExpiresAtUtc = 0;
+            rememberedWalkState = WalkState.Hidden;
+            rememberedPosition = Vector3.zero;
+            hasRememberedPosition = false;
+        }
+
+        private static string CurrentSessionKey()
+        {
+            return AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode
+                ? "online:" + AuthManager.PlayerId
+                : "offline:" + AuthManager.DisplayName;
+        }
+
+        private void RememberVisitor()
+        {
+            if (!isVisitorPresent || pendingRole.HasValue || visitorInteractable == null) return;
+            if (walkState != WalkState.WalkingIn && walkState != WalkState.StandingAtHouse) return;
+
+            rememberedSessionKey = CurrentSessionKey();
+            rememberedBucket = currentBucket;
+            rememberedRole = activeRole;
+            rememberedCode = visitorInteractable.NpcCode;
+            rememberedExpiresAtUtc = activeExpiresEpochUtc;
+            rememberedWalkState = walkState;
+            rememberedPosition = visitorInteractable.transform.position;
+            hasRememberedPosition = true;
+        }
+
+        private static void ClearRememberedVisitor()
+        {
+            rememberedSessionKey = null;
+            rememberedBucket = -1;
+            rememberedRole = null;
+            rememberedCode = null;
+            rememberedExpiresAtUtc = 0;
+            rememberedWalkState = WalkState.Hidden;
+            hasRememberedPosition = false;
+        }
 
         public static NpcVisitorManager Instance { get; private set; }
         public NpcRoleType ActiveRole => activeRole;
@@ -174,7 +232,12 @@ namespace FarmLife.NPC
                     if (visitorAnimator != null) visitorAnimator.SetBool("isMoving", false);
                 }
             }
-            else if (walkState == WalkState.WalkingOut)
+            if (walkState == WalkState.WalkingIn || walkState == WalkState.StandingAtHouse)
+            {
+                RememberVisitor();
+            }
+
+            if (walkState == WalkState.WalkingOut)
             {
                 Vector3 exit = GetSpawnPosition();
                 Vector2 dir = ((Vector2)(exit - npcTf.position)).normalized;
@@ -216,6 +279,7 @@ namespace FarmLife.NPC
 
         private void DismissExpiredVisitor()
         {
+            ClearRememberedVisitor();
             bool wasPresent = isVisitorPresent;
             isVisitorPresent = false;
             activeExpiresEpochUtc = 0;
@@ -279,6 +343,7 @@ namespace FarmLife.NPC
             if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && tradingService != null)
             {
                 var dto = await tradingService.FetchCurrentNpcVisitorAsync();
+                if (this == null) return;
                 if (dto != null)
                 {
                     if (!dto.Present || dto.RemainingSeconds <= 0 || string.Equals(dto.VisitorRole, "NONE", StringComparison.OrdinalIgnoreCase))
@@ -328,6 +393,7 @@ namespace FarmLife.NPC
             currentBucket = bucket;
             if (!isVisitorPresent && (forceImmediateHide || walkState == WalkState.Hidden))
             {
+                ClearRememberedVisitor();
                 pendingRole = null;
                 activeExpiresEpochUtc = 0;
                 walkState = WalkState.Hidden;
@@ -340,7 +406,16 @@ namespace FarmLife.NPC
 
         private void QueueVisitorArrival(NpcRoleType role, string code, string dispName, string greeting, long bucket, long expiresAtUtc, bool forceInitialWalk)
         {
+            if (this == null) return;
             bool wasPresent = isVisitorPresent && currentBucket == bucket && activeRole == role;
+            restoreRememberedPosition =
+                hasRememberedPosition &&
+                rememberedSessionKey == CurrentSessionKey() &&
+                rememberedBucket == bucket &&
+                rememberedRole.HasValue && rememberedRole.Value == role &&
+                string.Equals(rememberedCode, code, StringComparison.Ordinal) &&
+                rememberedExpiresAtUtc > DateTimeOffset.UtcNow.ToUnixTimeSeconds() &&
+                (rememberedWalkState == WalkState.WalkingIn || rememberedWalkState == WalkState.StandingAtHouse);
             currentBucket = bucket;
             pendingRole = role;
             pendingCode = code;
@@ -348,7 +423,7 @@ namespace FarmLife.NPC
             pendingGreeting = greeting;
             pendingExpiresAtUtc = expiresAtUtc;
 
-            if (wasPresent && walkState == WalkState.StandingAtHouse)
+            if (wasPresent && walkState == WalkState.StandingAtHouse && !restoreRememberedPosition)
             {
                 activeExpiresEpochUtc = expiresAtUtc;
                 pendingRole = null;
@@ -356,10 +431,11 @@ namespace FarmLife.NPC
                 {
                     visitorInteractable.Configure(code, activeRole, dispName, greeting, activeExpiresEpochUtc);
                 }
+                RememberVisitor();
                 return;
             }
 
-            if (forceInitialWalk || walkState == WalkState.Hidden || walkState == WalkState.WalkingIn)
+            if (forceInitialWalk || restoreRememberedPosition || walkState == WalkState.Hidden || walkState == WalkState.WalkingIn)
             {
                 ApplyPendingVisitor();
             }
@@ -368,7 +444,7 @@ namespace FarmLife.NPC
                 walkState = WalkState.WalkingOut;
             }
 
-            if (!forceInitialWalk)
+            if (!forceInitialWalk && !restoreRememberedPosition)
             {
                 long minsLeft = Math.Max(1L, (expiresAtUtc - DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 59L) / 60L);
                 GameEvents.TriggerNotification($"{dispName} đã ghé thăm!", $"NPC sẽ ở lại khoảng {minsLeft} phút trước khi rời đi.");
@@ -395,17 +471,25 @@ namespace FarmLife.NPC
                 if (merchantCtrl != null) _ = merchantCtrl.RefreshMarketPricesAsync();
             }
 
+            bool restore = restoreRememberedPosition && hasRememberedPosition;
+            restoreRememberedPosition = false;
+
             SetVisitorVisible(true);
             if (visitorInteractable != null)
             {
                 visitorInteractable.Configure(pendingCode, activeRole, pendingName, pendingGreeting, activeExpiresEpochUtc);
-                visitorInteractable.transform.position = GetSpawnPosition();
+                visitorInteractable.transform.position = restore ? rememberedPosition : GetSpawnPosition();
             }
             if (visitorRenderer != null)
             {
                 visitorRenderer.color = activeRole == NpcRoleType.Merchant ? merchantTint : villagerTint;
             }
-            walkState = WalkState.WalkingIn;
+            walkState = restore ? rememberedWalkState : WalkState.WalkingIn;
+            if (visitorAnimator != null)
+            {
+                visitorAnimator.SetBool("isMoving", walkState == WalkState.WalkingIn);
+            }
+            RememberVisitor();
         }
     }
 }

@@ -39,7 +39,12 @@ namespace FarmLife.Player
 
             if (Input.GetMouseButtonDown(0))
             {
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+                //if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+                //HandlePrimaryAction();
+                bool paused = PauseManager.Instance != null && PauseManager.Instance.IsPaused;
+                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                Debug.Log($"[ToolClick] paused={paused} reasons={PauseManager.Instance?.DebugReasons} overUi={overUi} farming={(farmingController != null)} inventory={(inventoryController != null)}");
+                if (paused || overUi) return;
                 HandlePrimaryAction();
             }
         }
@@ -59,7 +64,11 @@ namespace FarmLife.Player
                     break;
                 }
             }
-            if (plot == null) return;
+            if (plot == null)
+            {
+                Debug.Log("[ToolClick] không trúng CropPlot nào");
+                return;
+            }
 
             if (Vector2.Distance(transform.position, plot.transform.position) > interactionRange)
             {
@@ -75,6 +84,8 @@ namespace FarmLife.Player
 
             var heldStack = inventoryController.GetSelectedHotbarItem();
             ItemDefinition heldDef = heldStack != null && !heldStack.IsEmpty ? heldStack.Definition : null;
+
+            Debug.Log($"[ToolClick] plot={plot.name} soil={plot.PlotState?.SoilState} unlocked={plot.PlotState?.IsUnlocked} crop={plot.PlotState?.Crop?.CropCode} held={heldDef?.ItemCode} tool={heldDef?.ToolType}");//?
 
             farmingController.ExecutePlotAction(plot, heldDef, inventoryController, energyController);
         }
