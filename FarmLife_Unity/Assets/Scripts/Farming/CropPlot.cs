@@ -150,7 +150,7 @@ namespace FarmLife.Farming
         public void InitializePlot(FarmingController ctrl, PlotState serverState = null)
         {
             controller = ctrl;
-            plotState = serverState ?? new PlotState(plotId, areaId, unlockedByDefault, isGreenhouse);
+            plotState = serverState ?? plotState ?? new PlotState(plotId, areaId, unlockedByDefault, isGreenhouse);
             plotId = plotState.PlotId;
             UpdateVisuals();
         }

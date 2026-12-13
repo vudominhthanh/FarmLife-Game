@@ -556,7 +556,7 @@ namespace FarmLife.Inventory
                 string endpoint = isDeposit
                     ? ApiEndpoints.FarmObjectDeposit(farmId, objectId)
                     : ApiEndpoints.FarmObjectWithdraw(farmId, objectId);
-                var req = new ContainerTransferRequest { ItemCode = itemCode, Quantity = quantity, Quality = quality, SlotIndex = targetSlot };
+                var req = new ContainerTransferRequest { ItemCode = itemCode, Quantity = quantity, Quality = quality < 0 ? (short)0 : quality, SlotIndex = targetSlot };
                 var res = await ApiClient.Instance.PostAsync<ContainerTransferRequest, PlacedObjectResponse>(endpoint, req);
                 if (!res.IsSuccess)
                 {

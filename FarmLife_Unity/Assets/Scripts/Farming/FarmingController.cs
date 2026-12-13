@@ -113,6 +113,7 @@ namespace FarmLife.Farming
                     : found[i].PlotId;
                 plotViews[key] = found[i];
             }
+            Debug.Log($"[Farming] Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} views={found.Length} serverPlots={service?.ServerPlots?.Count ?? 0} farmId={service?.ActiveFarmId}");
             SyncPlotsFromServer();
         }
 
