@@ -1,102 +1,89 @@
-# Cẩm Nang Nông Trại FarmLife (RAG Knowledge Base)
-
-## [WORLD_LORE|world_overview_controls|overview,controls,hotbar,time] Tổng quan thế giới FarmLife, thời gian và phím tắt điều khiển
-FarmLife là game nông trại 2D một người chơi lấy bối cảnh thung lũng nông nghiệp yên bình; client Unity kết nối Spring Boot, REST cho thao tác và WebSocket/STOMP để server đẩy cập nhật túi đồ, trạng thái farm và giá thị trường. Bản hiện tại không có chơi chung/co-op/PvP. Mỗi người chơi bắt đầu với một nông trại lưới 20x20 gồm 116 ô đất vườn (44 ô vườn trái và 72 ô vườn phải), Cối xay gió, Rương, Silo và Nhà kho.
-Thời gian trong game vận hành theo chuẩn Server: 1 ngày game tương ứng 48 phút đời thực (2.880 giây = 1.440 phút game), mỗi mùa kéo dài 28 ngày theo chu kỳ Xuân (Spring) → Hạ (Summer) → Thu (Autumn) → Đông (Winter). Thời tiết thay đổi theo ngày gồm Nắng, Mưa, Bão hoặc Tuyết.
-Điều khiển và phím tắt trên PC:
-- Di chuyển: phím `WASD` hoặc các phím mũi tên; giữ `Left Shift` để chạy nhanh (khi kiệt sức 0 Energy tốc độ giảm 50%).
-- Thanh Hotbar (10 ô): phím số `1`–`9`, `0` hoặc cuộn chuột để chọn công cụ/hạt giống; ấn `Q` để thả vật phẩm đang chọn.
-- Thao tác trên ô đất: nhấn chuột trái vào ô đất trong phạm vi 3.5 ô; tương tác với công trình/NPC bằng phím `E` hoặc click chuột.
-- Mở nhanh cửa sổ: `I` (Túi đồ), `C` (Trợ lý AI Guide), `M` (Thương nhân Lily), `V` (Hóa đơn Dân làng), `Esc` (Đóng cửa sổ).
-
-## [CROP_GUIDE|crop_farming_workflow|farming,tools,water,withered] Quy trình trồng trọt, công cụ và chống khô héo cây trồng
-Để trồng trọt trên nông trại Home, người chơi thực hiện theo 4 bước chuẩn:
-1. Cày đất: chọn Cuốc (`tool_hoe`) trên Hotbar và nhấn vào ô đất trống (tốn 4 Energy).
-2. Gieo hạt: chọn Hạt giống (`seed_*`) trên Hotbar và nhấn vào ô đất đã cày (tốn 1 Energy).
-3. Tưới nước: chọn Bình tưới nước (`tool_watering_can`) tưới cho ô đất (tốn 2 Energy) để cây phát triển bình thường.
-4. Thu hoạch: khi cây đạt giai đoạn chín cuối cùng (`READY`), dùng Liềm (`tool_sickle`, tốn 3 Energy) để thu hoạch vào Túi đồ. Nếu là cây héo, dùng công cụ dọn ô đất (tốn 2 Energy).
-Lưu ý bảo vệ cây: thời gian cây lớn và chín được tính theo đồng hồ Server (TIMESTAMPTZ). Nếu người chơi không tưới nước quá 3 ngày thực tế liên tiếp kể từ lúc gieo hoặc lần tưới gần nhất, cây sẽ bị héo (`WITHERED`) và không thể thu hoạch.
-
-## [CROP_GUIDE|crop_vegetables_grains|crop,wheat,carrot,corn,tomato,pumpkin,strawberry] Danh mục 11 loại rau củ, ngũ cốc và cây ăn quả phổ biến
-Theo bản mở rộng catalog V3, toàn bộ 37 loại cây trồng và hoa trong FarmLife đều trồng được quanh năm cả 4 mùa (Xuân, Hạ, Thu, Đông). Trong đó 11 loại rau củ và ngũ cốc gồm:
-- Lúa mì vàng (`crop_wheat`, hạt `seed_wheat` 10 Coins): 6 giai đoạn, thu 2–3 bó, giá bán gốc 25 Coins. Dùng xay Bột mì hoặc Thức ăn gia súc.
-- Cà rốt tươi (`crop_carrot`, hạt `seed_carrot` 15 Coins): 6 giai đoạn, thu 2–3 củ, giá gốc 35 Coins. Dùng chế biến Thức ăn gia súc.
-- Củ cải đỏ (`crop_radish`, hạt `seed_radish` 14 Coins): 6 giai đoạn, thu 2–3 củ, giá gốc 32 Coins.
-- Khoai tây nâu (`crop_potato`, hạt `seed_potato` 18 Coins): 6 giai đoạn, thu 2–4 củ, giá gốc 42 Coins.
-- Bắp ngô ngọt (`crop_corn`, hạt `seed_corn` 20 Coins): thu 2–4 bắp, giá gốc 45 Coins, **tái thu hoạch (regrow) sau 90 giây**. Dùng xay Bột ngô.
-- Bắp cải xanh (`crop_cabbage`, hạt `seed_cabbage` 24 Coins): thu 1–3 cây, giá gốc 56 Coins.
-- Cà chua chín (`crop_tomato`, hạt `seed_tomato` 25 Coins): thu 2–4 quả, giá gốc 55 Coins, **tái thu hoạch sau 90 giây**.
-- Cà tím tươi (`crop_eggplant`, hạt `seed_eggplant` 28 Coins): thu 2–3 quả, giá gốc 65 Coins, **tái thu hoạch sau 100 giây**.
-- Bí ngô khổng lồ (`crop_pumpkin`, hạt `seed_pumpkin` 35 Coins): thu 1–2 quả, giá gốc 85 Coins. Dùng làm Bánh mì bí ngô giá trị cao.
-- Dưa hấu ngọt (`crop_watermelon`, hạt `seed_watermelon` 45 Coins): bậc RARE, thu 1–2 quả, giá gốc 110 Coins.
-- Dâu tây mọng (`crop_strawberry`, hạt `seed_strawberry` 50 Coins): bậc RARE, thu 2–4 quả, giá gốc 120 Coins, **tái thu hoạch sau 120 giây**. Đây là cây sinh lời cao nhất nhóm nông sản.
-
-## [CROP_GUIDE|crop_flowers_catalog|flower,tulip,rose,daisy,lavender,marigold] Danh mục 26 loại hoa trồng trọt và giá trị kinh tế
-Ngoài rau củ, nông trại FarmLife có 26 loại hoa (5 giai đoạn sinh trưởng, trồng được cả 4 mùa):
-- Nhóm Hoa Tulip (7 màu): Đỏ, Cam, Vàng (hạt 22 Coins, bán gốc 50 Coins), Hồng (60 Coins), Tím (65 Coins), Xanh (RARE, 75 Coins) và Đen (RARE, 90 Coins).
-- Nhóm Hoa Hồng (7 màu): Đỏ, Cam, Vàng (hạt 28 Coins, bán gốc 65 Coins), Hồng (70 Coins), Tím (RARE, 85 Coins), Xanh (RARE, 95 Coins) và **Hoa Hồng Đen (`crop_rose_black`) bậc EPIC** (hạt 48 Coins, giá gốc 115 Coins).
-- Nhóm Hoa Cúc (8 màu, thu 1–3 bông): Trắng (42 Coins), Đỏ/Cam/Vàng (46 Coins), Hồng (55 Coins), Tím (60 Coins), Xanh (RARE, 70 Coins), Đen (RARE, 85 Coins).
-- Nhóm Hoa đặc biệt (RARE/UNCOMMON): Hoa Sao Kem (`crop_starflower_cream`, 82 Coins), Hoa Oải Hương (`crop_lavender`, thu 2–3 bó, 100 Coins), Hoa Mai Vàng (`crop_marigold`, 108 Coins) và Hoa Sao Vàng (`crop_starflower_gold`, 110 Coins).
-
-## [CROP_GUIDE|crop_greenhouse_pots|greenhouse,indoor,pots,season] Hướng dẫn sử dụng Nhà kính (Greenhouse)
-Nhà kính (`GeenHouser` / `GreenhouseUI`) cho phép người chơi trồng mọi loại hạt giống trong các chậu cây trong nhà mà không chịu ảnh hưởng của thời tiết khắc nghiệt ngoài trời.
-Cách thao tác trong Nhà kính:
-- Chọn hạt giống trên Hotbar (hoặc mang sẵn trong Túi đồ) rồi bấm vào Chậu trống để gieo hạt (tốn 1 Energy).
-- Bấm vào chậu đang trồng (hoặc bấm nút Tưới tất cả) để tưới nước (tốn 2 Energy). Chậu được tưới nước có tốc độ sinh trưởng nhanh hơn hẳn (tốc độ 1.5x so với 0.7x khi khô).
-- Khi chậu báo chín (`CHÍN!`), bấm trực tiếp vào chậu hoặc nút Thu hoạch tất cả để nhận nông sản vào Túi đồ.
-
-## [ANIMAL_CARE|animal_husbandry_care|animal,feed,milk,egg,barn] Chăm sóc vật nuôi và thu hoạch chuồng trại
-Người chơi có thể nuôi gia súc, gia cầm trong chuồng trại (`AnimalBarnUI` — Gà cho Trứng gà `product_egg` và Bò cho Sữa bò `product_milk`).
-Quy trình chăm nuôi chuẩn:
-1. Cho ăn (`Feed Animal`): hệ thống đặt giữ thức ăn từ Túi đồ (như Thức ăn gia súc `item_animal_feed` hoặc Lúa mì) để cho vật nuôi ăn. Sau khi ăn thành công, độ no (`Hunger`) hồi lên 100%, độ vui (`Happiness`) tăng +10 điểm (tối đa 100%) và bắt đầu đếm ngược thời gian tạo sản phẩm tiếp theo.
-2. Thu hoạch sản phẩm (`Collect Product`): khi đến thời điểm sẵn sàng theo đồng hồ Server, người chơi thu hoạch được sản phẩm (`product_egg` giá gốc 30 Coins, hồi 10 Energy; `product_milk` giá gốc 45 Coins, hồi 15 Energy) và nhận thêm +15 XP cho mỗi lần thu.
-
-## [CRAFTING_RECIPE|crafting_windmill_recipes|windmill,flour,cornmeal,feed,bread] Công thức chế biến tại Cối xay gió (Windmill)
-Cối xay gió (`windmill_basic`) chế biến nông sản thô thành nguyên liệu và thực phẩm giá trị cao. Mỗi lần khởi chạy dây chuyền chế biến tiêu tốn 5 Energy và đếm ngược theo thời gian thực trên Server:
-1. Bột mì tinh khiết (`recipe_flour`): cần 2x Lúa mì (`crop_wheat`) → tạo 1x Bột mì (`item_flour`), thời gian 15 giây, yêu cầu Level 1, giá gốc 75 Coins.
-2. Bột ngô mịn (`recipe_cornmeal`): cần 2x Bắp ngô (`crop_corn`) → tạo 1x Bột ngô (`item_cornmeal`), thời gian 20 giây, yêu cầu Level 1, giá gốc 110 Coins.
-3. Thức ăn gia súc (`recipe_animal_feed`): cần 1x Lúa mì (`crop_wheat`) + 1x Cà rốt (`crop_carrot`) → tạo 2x Thức ăn gia súc (`item_animal_feed`), thời gian 10 giây, yêu cầu Level 1, giá gốc 40 Coins/đơn vị.
-4. Bánh mì bí ngô (`recipe_pumpkin_bread`): cần 1x Bí ngô (`crop_pumpkin`) + 1x Bột mì (`item_flour`) → tạo 1x Bánh mì bí ngô (`item_pumpkin_bread`), thời gian 30 giây, yêu cầu **Level 2**, giá gốc 180 Coins và ăn vào hồi 35 Energy.
-   Khi máy chạy xong (DONE), bấm Thu thập (Collect) để nhận thành phẩm vào Túi đồ.
-
-## [CRAFTING_RECIPE|storage_containers_spoilage|chest,silo,storage,spoilage] Phân biệt Rương (Chest), Silo, Nhà kho (Storage), Hỏng đồ
-Hệ thống lưu trữ trong FarmLife chia làm 3 khu vực với sức chứa và công dụng khác nhau:
-- Túi đồ & Hotbar (`Backpack` / `Hotbar`): 10 ô mang theo người.
-- Rương gỗ (`Chest`): 16 ô, chứa đa dạng vật phẩm thông thường.
-- Kho lương (`Silo`): 32 ô, **chuyên dụng bảo quản nông sản thu hoạch (`CROP`) và bảo vệ nông sản không bị hỏng vĩnh viễn**.
-- Nhà kho (`Storage`): 24 ô, chứa công cụ, hạt giống, cá, sản phẩm vật nuôi và nguyên liệu chế tạo.
-Cơ chế hư hỏng nông sản (Spoilage): nông sản tươi để bên ngoài Silo (trong Túi đồ hoặc Rương thường) sẽ có hạn tươi 3 ngày game (4.320 phút game). Nếu quá hạn mà chưa cất vào Silo, nông sản sẽ bị hỏng mất 50% số lượng và giảm 30 điểm chất lượng.
-
-## [WORLD_LORE|energy_sleep_exhaustion|energy,sleep,bed,emergency,level] Hệ thống Thể lực (Energy), Ngủ hồi sức và Cấp cứu khẩn cấp
-Mỗi nhân vật có tối đa 100 Energy. Các hành động nông trại tiêu tốn Energy như sau: cày đất (-4), thu hoạch (-3), tưới nước (-2), dọn cây héo (-2), gieo hạt (-1), vận hành Cối xay gió (-5).
-Có 3 cách hồi phục Energy:
-1. Ngủ tại giường trong Nhà chính (`Sleep`): chỉ mở khóa khi Energy hiện tại xuống mức thấp (`<= 30%`). Ngủ kéo dài 8 giờ game và hồi đầy 100% Energy.
-2. Nghỉ ngơi ngoài game (Offline Auto-Recover): khi bạn thoát game hoặc không thao tác liên tục từ 15 phút (900 giây) trở lên, Server tự động hồi đầy 100% Energy khi đăng nhập lại.
-3. Ăn thực phẩm: sử dụng Bánh mì bí ngô (+35 Energy), Sữa bò (+15 Energy) hoặc Trứng gà (+10 Energy).
-Phạt kiệt sức (Emergency Exhaustion): nếu Energy cạn về 0 và bạn cố thao tác nông trại, nhân vật sẽ ngất xỉu, bị đưa về giường nhà chính, **bị phạt 100 Coins phí cấp cứu** và chỉ hồi lại 50% Energy.
-
-## [MARKET_RULES|market_npc_visitor_schedule|merchant,villager,lily,elder,schedule,order] Lịch ghé thăm Thương nhân Lily và Hóa đơn Dân làng (Elder)
-Trên bản đồ nông trại có hệ thống NPC ghé thăm theo đồng hồ chuẩn UTC mỗi khung 30 phút:
-- Cứ mỗi 30 phút UTC có 50% xác suất xuất hiện 1 NPC khách thăm đứng gần nhà chính trong thời gian ngẫu nhiên từ 5 đến 10 phút rồi rời đi.
-- **Thương Nhân Lily (`MERCHANT`):** mang theo 5–7 loại hạt giống và 3–5 loại nông sản/vật phẩm xoay vòng theo khung giờ. Giá bán hạt giống bằng giá thị trường (`current_price`), còn nông sản/hàng hóa Lily bán ra có giá bằng `1.25x` giá thị trường. Lily cũng thu mua nông sản bạn bán với giá `current_price` (riêng hạt giống bán lại bằng 50% giá thị trường).
-- **Trưởng Làng Elder (`VILLAGER`):** mang theo 1–5 dòng hóa đơn thu mua nông sản, thực phẩm hoặc nguyên liệu cho dân làng với **giá thưởng cao bằng `1.25x` giá thị trường hiện tại**. Bạn có thể giao từng dòng đơn lẻ hoặc giao gộp cả hóa đơn (`Bundle`) để nhận thưởng Coins nhanh chóng.
-
-## [MARKET_RULES|market_price_board|market,price,candle,supply,demand] Giá thị trường theo cung–cầu và Bảng giá
-Giá thị trường trong FarmLife được điều chỉnh theo mất cân bằng cung–cầu, lấy cảm hứng từ Q-Learning nhưng hiện ở giai đoạn thử nghiệm, chưa phải Q-Learning đầy đủ với Q-table.
-- Cứ mỗi 15 phút, hệ thống tính `imbalance = (demand - supply) / (demand + supply + 1)`, cập nhật giá trong biên độ `[min_price, max_price]` và ghi nến giá OHLCV để theo dõi xu hướng.
-- Mua từ thương nhân Lily làm tăng demand, bán nông sản cho Lily làm tăng supply; giao dịch đó ảnh hưởng giá ở chu kỳ cập nhật tiếp theo.
-- Bản hiện tại không trình bày chợ mua bán trực tiếp giữa người chơi với nhau; giao thương chính là với thương nhân NPC và hóa đơn dân làng.
-
-## [NPC_BIO|npc_profiles_memory|npc,lily,gorn,elder,thomas,affection,relationship] Danh sách các NPC chính, tính cách và hệ thống trí nhớ
-Thung lũng FarmLife có 3 nhân vật NPC AI chủ chốt với tính cách, lịch trình FSM (IDLE, WALKING, WORKING, TRADING, FESTIVAL, SLEEPING) và trí nhớ riêng với từng người chơi:
-1. **Lily (`npc_merchant_lily`):** Chủ cửa hàng hạt giống 28 tuổi ở quảng trường (`town_square`). Tính cách thân thiện, hay cười, thích thương lượng nhẹ nhàng. Rất thích Hạt giống Bí ngô (`seed_pumpkin`) và Hạt giống Dâu tây (`seed_strawberry`), không thích cây bị héo (`crop_withered`).
-2. **Gorn (`npc_blacksmith_gorn`):** Thợ rèn 45 tuổi làm việc tại xưởng rèn (`smithy`). Trầm tính, nói ít, chuyên bàn về dụng cụ và chế tạo, không thích chuyện xã giao. Thích quặng sắt (`material_iron_ore`) và công thức Cuốc vàng (`recipe_tool_hoe_gold`), ghét bánh ngọt (`food_cake`).
-3. **Elder Thomas (`npc_mayor_elder`):** Thị trưởng / Trưởng làng 65 tuổi tại tòa thị chính (`town_hall`). Nghiêm trang, quan tâm đến sự phát triển nông trại, an sinh cộng đồng và điều phối hóa đơn thu mua cho dân làng.
-Mỗi lần trò chuyện với NPC sẽ cộng thêm điểm thân thiết (`affection_score`, tối đa 1000) và nâng cấp quan hệ theo 4 bậc: Người lạ (`STRANGER`, 0–49) → Người quen (`ACQUAINTANCE`, 50–199) → Bạn bè (`FRIEND`, 200–499) → Bạn thân (`CLOSE_FRIEND`, 500+).
-
-## [QUEST_GUIDE|quests_static_and_ai|quest,ai,daily,story,reward,xp] Hệ thống Nhiệm vụ tĩnh, Nhiệm vụ AI và Thăng cấp
-Bảng Nhiệm vụ (`QuestBar` bên trái màn hình) tổng hợp cả nhiệm vụ cố định và nhiệm vụ AI cá nhân hóa:
-- **Nhiệm vụ khởi đầu & hàng ngày tĩnh:** gồm `QUEST_DAILY_HARVEST_1` (thu hoạch 3 nông sản nhận 120 Coins, 50 XP, 3 Hạt Cà rốt), `QUEST_DAILY_TRADE_1` (hoàn thành 1 giao dịch nhận 150 Coins, 60 XP, 5 Hạt Lúa mì) và `QUEST_STORY_FARMER_1` (thu hoạch 10 nông sản nhận 350 Coins, 150 XP, 2 Hạt Dâu tây).
-- **Nhiệm vụ AI cá nhân hóa:** được `ai-service` sinh dựa trên cấp độ và phong cách chơi (`casual`, `hardcore`, `trader`, `social`, `collector`) dưới sự kiểm soát giới hạn phần thưởng (Guardrail) và đồng bộ tiến độ tự động qua sự kiện Kafka khi bạn thu hoạch hoặc giao dịch.
-Hoàn thành nhiệm vụ giúp nhận Coins, EXP để tăng cấp độ (`LevelBar`) và mở khóa các công thức/khu vực mới trên nông trại.
-
+Cẩm Nang Nông Trại FarmLife (RAG Knowledge Base v2)
+<!-- Thay toàn bộ nội dung file này vào: FarmLife_Spring/services/ai-service/src/main/resources/rag/farmlife-knowledge-base.md
+     Mỗi mục ## [CATEGORY|ref_code|tags] là một chunk. Category chỉ dùng: CROP_GUIDE, ANIMAL_CARE,
+     CRAFTING_RECIPE, MARKET_RULES, WORLD_LORE, NPC_BIO, QUEST_GUIDE. Giữ mỗi mục dưới ~1600 ký tự. -->
+[WORLD_LORE|world_overview|overview,tong quan,gioi thieu,mot nguoi choi,single player] Tổng quan FarmLife và phạm vi bản hiện tại
+FarmLife là game nông trại 2D một người chơi. Người chơi trồng trọt ở khu Home, chăn nuôi gà/bò ở khu Farm, chế biến tại cối xay gió, trữ đồ trong Rương/Silo/Nhà kho, mua bán với thương nhân Lily, nhận hóa đơn dân làng từ Elder, làm nhiệm vụ và hỏi Cẩm nang AI. Dữ liệu online được lưu trên server; client đồng bộ qua REST và WebSocket/STOMP.
+Bản hiện tại KHÔNG có chơi chung/co-op/PvP, không có bạn bè/bang hội chơi được trong game, không có câu cá ở hồ Lake (scene Lake chưa đưa vào bản chơi). Nếu người chơi hỏi các tính năng này, trả lời rõ là chưa có trong bản hiện tại, đừng hướng dẫn như thể đã có.
+[WORLD_LORE|controls_hotkeys|controls,phim tat,dieu khien,wasd,hotbar,phim e,chuot] Điều khiển và phím tắt
+Di chuyển bằng WASD hoặc phím mũi tên, giữ Left Shift để chạy nhanh. Hotbar có 10 ô: phím 1-9, 0 hoặc cuộn chuột để chọn công cụ/hạt giống/thức ăn; phím Q thả vật phẩm đang chọn.
+Thao tác ô đất bằng chuột trái khi đứng trong phạm vi khoảng 3.5 ô. Tương tác với chuồng, máng ăn, cối xay gió, NPC và công trình bằng phím E hoặc click chuột khi hiện gợi ý tương tác.
+Phím mở nhanh: I mở Túi đồ, C mở Trợ lý AI Guide, M mở Thương nhân Lily, V mở Hóa đơn Dân làng, Esc đóng cửa sổ đang mở.
+[WORLD_LORE|getting_started_first_day|bat dau,ngay dau,nguoi moi,lam gi truoc,kiem tien,khoi dau] Người mới nên làm gì trong ngày đầu
+Vòng chơi cơ bản: cày đất bằng cuốc, gieo hạt, tưới nước, chờ cây chín, thu hoạch bằng liềm, rồi bán nông sản cho Lily hoặc giao hóa đơn dân làng để lấy Coins và XP. Có tiền thì mua thêm hạt giống, mở rộng diện tích trồng, sau đó mới đầu tư chuồng gà/bò và chế biến ở cối xay gió.
+Mẹo ngày đầu: ưu tiên cây rẻ, quay vòng nhanh như lúa mì và cà rốt; chừa lại một ít lúa mì + cà rốt để xay Thức ăn gia súc; đừng tiêu hết Coins vào hạt đắt khi chưa có thu nhập ổn định; nhớ tưới cây và cất nông sản tươi vào Silo nếu chưa bán ngay.
+[WORLD_LORE|time_season_weather|thoi gian,mua,thoi tiet,ngay dem,mua xuan,ha,thu,dong,mua,bao,tuyet] Thời gian, mùa và thời tiết
+Một ngày game tương đương 48 phút đời thực. Mỗi mùa kéo dài 28 ngày theo chu kỳ Xuân, Hạ, Thu, Đông. Thời tiết thay đổi theo thời gian gồm nắng, nhiều mây, mưa, bão hoặc tuyết, kèm hiệu ứng hình ảnh và phủ tối ngày/đêm trên client.
+Cây trồng trong catalog hiện tại trồng được quanh năm cả 4 mùa, nên mùa chủ yếu ảnh hưởng bối cảnh, thời tiết và hàng hóa thương nhân mang tới, không khóa cứng loại cây theo mùa. Nhà kính là nơi trồng trong chậu, tránh thời tiết khắc nghiệt ngoài trời.
+[CROP_GUIDE|crop_farming_workflow|farming,trong trot,cay dat,gieo hat,tuoi nuoc,thu hoach,cuoc,liem] Quy trình trồng trọt 4 bước
+Bước 1: chọn Cuốc (tool_hoe) trên hotbar, click ô đất trống để cày, tốn 4 Energy. Bước 2: chọn hạt giống (seed_*) rồi click ô đất đã cày để gieo, tốn 1 Energy. Bước 3: chọn Bình tưới (tool_watering_can) tưới cho ô đất, tốn 2 Energy. Bước 4: khi cây chín (READY), dùng Liềm (tool_sickle, tốn 3 Energy) thu hoạch vào Túi đồ. Cây héo thì dùng công cụ dọn ô đất, tốn 2 Energy.
+Nếu không tưới quá 3 ngày thực tế liên tiếp kể từ lúc gieo hoặc lần tưới gần nhất, cây sẽ héo (WITHERED) và không thu hoạch được nữa, chỉ dọn bỏ.
+[CROP_GUIDE|crop_troubleshooting|loi trong cay,cay khong lon,cay heo,khong gieo duoc,khong tuoi duoc,khong thu hoach duoc] Cây không lớn, không gieo/tưới/thu hoạch được thì kiểm tra gì
+Không gieo được: kiểm tra ô đất đã cày chưa, hạt giống có đang được chọn trên hotbar không, và đứng có đủ gần ô đất không. Không tưới được: chọn đúng Bình tưới trên hotbar và click đúng ô đã gieo. Cây lâu chín: cây cần đủ thời gian sinh trưởng theo đồng hồ server và cần được tưới; cây khô lớn chậm hơn cây được tưới.
+Không thu hoạch được: cây chưa tới giai đoạn chín cuối, hoặc cây đã héo do bỏ tưới quá 3 ngày thực tế. Cây héo không cứu được, hãy dọn ô và trồng lại. Nếu đất đã cày/tưới mà chuyển cảnh Home-Farm bị mất trạng thái khi chơi online, đó là lỗi đồng bộ cần báo lại, không phải cách chơi bình thường.
+[CROP_GUIDE|crop_vegetables_grains|crop,wheat,carrot,corn,tomato,pumpkin,strawberry,lua mi,ca rot,ngo,ca chua,bi ngo,dau tay] 11 loại rau củ và ngũ cốc
+Lúa mì (seed_wheat 10 Coins, bán gốc 25): xay Bột mì hoặc Thức ăn gia súc. Cà rốt (15, bán 35): làm Thức ăn gia súc. Củ cải đỏ (14, bán 32). Khoai tây (18, bán 42). Bắp ngô (20, bán 45, tái thu hoạch sau 90 giây): xay Bột ngô. Bắp cải (24, bán 56). Cà chua (25, bán 55, tái thu hoạch 90 giây). Cà tím (28, bán 65, tái thu hoạch 100 giây). Bí ngô (35, bán 85): làm Bánh mì bí ngô. Dưa hấu (45, bán 110, RARE). Dâu tây (50, bán 120, RARE, tái thu hoạch 120 giây) là cây sinh lời cao nhất nhóm nông sản.
+Giá bán gốc là giá tham chiếu; giá thị trường thực tế thay đổi theo cung-cầu và giá Lily đưa ra có thể khác.
+[CROP_GUIDE|crop_flowers_catalog|flower,hoa,tulip,rose,daisy,lavender,marigold,hoa hong den] 26 loại hoa và giá trị kinh tế
+FarmLife có 26 loại hoa, 5 giai đoạn sinh trưởng, trồng được cả 4 mùa. Tulip 7 màu: đỏ/cam/vàng hạt 22 bán gốc 50, hồng 60, tím 65, xanh RARE 75, đen RARE 90. Hồng 7 màu: đỏ/cam/vàng hạt 28 bán 65, hồng 70, tím RARE 85, xanh RARE 95, Hồng Đen EPIC hạt 48 bán 115.
+Cúc 8 màu thu 1-3 bông: trắng 42, đỏ/cam/vàng 46, hồng 55, tím 60, xanh RARE 70, đen RARE 85. Hoa đặc biệt: Sao Kem 82, Oải Hương thu 2-3 bó 100, Mai Vàng 108, Sao Vàng 110. Hoa đắt cho lãi cao nhưng cần vốn hạt lớn, người mới nên trồng ít để thử giá bán thực tế trước.
+[CROP_GUIDE|crop_greenhouse_pots|greenhouse,nha kinh,chau cay,trong nha] Nhà kính và chậu cây
+Nhà kính cho phép trồng hạt giống trong chậu trong nhà, không chịu thời tiết khắc nghiệt ngoài trời. Chọn hạt giống trên hotbar hoặc mang sẵn trong Túi đồ, bấm vào chậu trống để gieo (1 Energy). Bấm chậu đang trồng hoặc nút Tưới tất cả để tưới (2 Energy); chậu được tưới lớn nhanh hơn hẳn chậu khô (tốc độ khoảng 1.5x so với 0.7x).
+Khi chậu báo chín, bấm trực tiếp vào chậu hoặc nút Thu hoạch tất cả để nhận nông sản vào Túi đồ. Nhà kính hợp để trồng cây giá trị cao ổn định, còn ruộng ngoài trời hợp trồng số lượng lớn.
+[ANIMAL_CARE|animal_buy_housing|animal,ga,bo,mua vat nuoi,chuong ga,chuong bo,gai,gia suc,gia cam] Mua gà, mua bò và sức chứa chuồng
+Chăn nuôi nằm ở khu Farm và cần chơi online. Đi tới chuồng gà hoặc chuồng bò, nhấn E vào nhà chuồng để mở khung mua. Gà giá 100 Coins một con, chuồng gà chứa tối đa 6 con. Bò giá 500 Coins một con, chuồng bò chứa tối đa 4 con. Mua xong con vật xuất hiện và đi lại trong khu chuồng của nó.
+Mua vật nuôi trừ Coins qua server nên có thể chờ vài giây mới thấy số con và số tiền cập nhật. Nếu chuồng đã đầy hoặc không đủ Coins thì không mua thêm được. Chơi offline không mua/cho ăn vật nuôi được vì dữ liệu vật nuôi nằm trên server.
+[ANIMAL_CARE|animal_feed_trough|feed,cho an,mang an,thuc an gia suc,item_animal_feed,do day mang] Cách cho vật nuôi ăn
+Thức ăn của gà và bò là Thức ăn gia súc (item_animal_feed), xay tại cối xay gió từ lúa mì và cà rốt. Cách cho cả chuồng ăn: cầm Thức ăn gia súc trên hotbar (chọn đúng ô đang chứa nó), đi tới máng ăn của chuồng đó rồi nhấn E. Mỗi con trong chuồng tiêu thụ 1 Thức ăn gia súc, ví dụ chuồng 6 gà cần 6 phần.
+Sau khi ăn thành công, độ no hồi lên 100%, độ vui tăng +10 (tối đa 100%), vật nuôi chạy tới máng ăn và bắt đầu đếm thời gian tạo sản phẩm. Nếu nhấn E mà không ăn: kiểm tra có đang cầm đúng Thức ăn gia súc không, số lượng có đủ cho cả chuồng không, và chuồng có con vật nào chưa.
+[ANIMAL_CARE|animal_collect_product|egg,milk,trung,sua,thu hoach chuong,collect,san pham vat nuoi] Thu trứng, thu sữa và thời gian tạo sản phẩm
+Gà tạo Trứng gà (product_egg, giá gốc 30 Coins, ăn hồi 10 Energy), sẵn sàng khoảng 5 phút sau khi cho ăn. Bò tạo Sữa bò (product_milk, giá gốc 45 Coins, ăn hồi 15 Energy), sẵn sàng khoảng 10 phút sau khi cho ăn. Mỗi lần thu sản phẩm nhận thêm +15 XP.
+Khi sản phẩm đã sẵn sàng, click vào con vật trong chuồng hoặc dùng nút thu hoạch trong khung chuồng để nhận vào Túi đồ; chưa tới giờ thì hệ thống báo chưa sẵn sàng. Cho ăn đều đặn giúp giữ độ no/độ vui cao và sản phẩm ra đều; bỏ đói lâu vật nuôi không tạo sản phẩm mới.
+[CRAFTING_RECIPE|crafting_windmill_recipes|windmill,coi xay gio,che bien,bot mi,bot ngo,banh mi bi ngo,recipe] Công thức cối xay gió
+Cối xay gió chế biến nông sản thô thành nguyên liệu và thực phẩm giá trị cao; mỗi lần chạy tốn 5 Energy và đếm ngược thời gian thực. Bột mì: 2 Lúa mì thành 1 Bột mì, 15 giây, giá gốc 75. Bột ngô: 2 Bắp ngô thành 1 Bột ngô, 20 giây, giá gốc 110. Thức ăn gia súc: 1 Lúa mì + 1 Cà rốt thành 2 Thức ăn gia súc, 10 giây, giá gốc 40 một phần. Bánh mì bí ngô: 1 Bí ngô + 1 Bột mì thành 1 bánh, 30 giây, cần Level 2, giá gốc 180, ăn hồi 35 Energy.
+Máy chạy xong hiện DONE, bấm Thu thập (Collect) để nhận thành phẩm vào Túi đồ. Chế biến thường lãi hơn bán nguyên liệu thô, nhất là Thức ăn gia súc để nuôi gà/bò và Bánh mì bí ngô để bán hoặc hồi Energy.
+[CRAFTING_RECIPE|storage_containers_spoilage|chest,silo,storage,ruong,kho,cat do,hong do,spoilage,quality] Rương, Silo, Nhà kho và hư hỏng nông sản
+Túi đồ và hotbar mang theo người có 10 ô. Rương gỗ 16 ô chứa vật phẩm thông thường. Silo 32 ô chuyên bảo quản nông sản thu hoạch và bảo vệ nông sản không bị hỏng. Nhà kho 24 ô chứa công cụ, hạt giống, cá, sản phẩm vật nuôi và nguyên liệu chế tạo.
+Nông sản tươi để ngoài Silo (trong Túi đồ hoặc Rương thường) có hạn tươi 3 ngày game; quá hạn chưa cất vào Silo sẽ hỏng, mất 50% số lượng và giảm 30 điểm chất lượng. Vì vậy thu hoạch xong nếu chưa bán ngay thì cất vào Silo. Kéo thả hoặc dùng nút chuyển nhanh để đưa đồ giữa Túi đồ và kho; đồ đang chờ server xác nhận có thể hiện chậm vài giây.
+[WORLD_LORE|energy_sleep_exhaustion|energy,the luc,ngu,hoi suc,kiet suc,cap cuu,level,xp] Thể lực, ngủ, kiệt sức và thăng cấp
+Nhân vật tối đa 100 Energy. Cày đất tốn 4, thu hoạch 3, tưới 2, dọn cây héo 2, gieo hạt 1, chạy cối xay gió 5. Energy thấp thì chạy chậm và không làm việc nặng được.
+Hồi Energy bằng cách: ngủ tại giường nhà chính khi Energy còn từ 30% trở xuống, ngủ 8 giờ game hồi đầy; nghỉ ngoài game từ 15 phút trở lên thì đăng nhập lại được hồi đầy; hoặc ăn thực phẩm như Bánh mì bí ngô +35, Sữa bò +15, Trứng gà +10. Nếu Energy về 0 mà cố làm việc, nhân vật ngất, bị đưa về giường, phạt 100 Coins phí cấp cứu và chỉ hồi 50% Energy. Làm nhiệm vụ, thu hoạch và chăn nuôi giúp nhận XP để tăng cấp và mở khóa công thức/khu vực.
+[MARKET_RULES|merchant_lily_buy_sell|merchant,lily,thuong nhan,mua hat giong,ban nong san,gia ban] Thương nhân Lily: mua hạt giống, bán nông sản
+Thương nhân Lily ghé thăm theo khung 30 phút; cứ mỗi khung có khoảng 50% khả năng xuất hiện một NPC khách gần nhà chính trong 5-10 phút. Nhấn M hoặc tương tác với Lily để mở cửa hàng. Lily mang theo hạt giống và nông sản xoay vòng theo khung giờ; hết khung hàng hóa và giá có thể đổi.
+Giá hạt giống Lily bán theo giá thị trường hiện tại, nông sản Lily bán ra khoảng 1.25 lần giá thị trường. Lily thu mua nông sản người chơi bán theo giá thị trường, riêng hạt giống bán lại chỉ được khoảng 50% giá thị trường, nên đừng mua hạt giống thừa rồi bán lại. Muốn lãi tốt hãy so giá Lily với giá gốc của cây và cân nhắc giao hóa đơn dân làng nếu giá thưởng cao hơn.
+[MARKET_RULES|villager_orders_elder|elder,hoa don,dan lang,don hang,villager order,giao hang] Hóa đơn dân làng của Elder
+Trưởng làng Elder mang theo hóa đơn thu mua nông sản, thực phẩm hoặc nguyên liệu cho dân làng, giá thưởng khoảng 1.25 lần giá thị trường hiện tại. Nhấn V hoặc tương tác với Elder để xem hóa đơn. Người chơi giao từng dòng đơn lẻ hoặc giao gộp cả hóa đơn (Bundle) để nhận Coins.
+Trước khi giao hãy kiểm tra Túi đồ có đủ đúng vật phẩm và số lượng không; thiếu một dòng thì giao các dòng còn lại trước. Hóa đơn đổi theo khung ghé thăm, nên nếu có sẵn nông sản trong Silo thì đây là cách bán giá tốt hơn bán thường cho Lily.
+[MARKET_RULES|market_price_board|market,gia thi truong,cung cau,price,nen gia,ohclv,bang gia] Giá thị trường theo cung-cầu và bảng giá
+Giá thị trường FarmLife điều chỉnh theo mất cân bằng cung-cầu, lấy cảm hứng từ Q-Learning nhưng hiện là mô hình thử nghiệm theo cung-cầu, chưa phải Q-Learning đầy đủ với Q-table. Khoảng mỗi 15 phút hệ thống tính imbalance = (demand - supply) / (demand + supply + 1), cập nhật giá trong biên độ giá tối thiểu-tối đa và ghi nến giá OHLCV.
+Mua từ Lily làm tăng demand, bán nông sản cho Lily làm tăng supply, ảnh hưởng giá ở chu kỳ cập nhật tiếp theo. Bảng giá cho xem giá hiện tại và nến giá của từng mặt hàng để quyết định nên bán ngay hay trữ trong Silo chờ giá lên. Giá gốc trong cẩm nang chỉ là tham chiếu, giá bán thật lấy theo thị trường lúc giao dịch.
+[MARKET_RULES|earning_money_strategy|kiem tien,lam giau,loi nhuan,sinh loi,ban gi,trong gi loi] Cách kiếm Coins hiệu quả
+Giai đoạn đầu: trồng lúa mì, cà rốt, bắp ngô quay vòng nhanh, bán cho Lily và giao hóa đơn Elder khi giá thưởng 1.25 lần. Giai đoạn giữa: trồng cà chua, bí ngô, hoa màu cơ bản; xay Bột mì, Bột ngô, Thức ăn gia súc thay vì bán thô. Giai đoạn sau: dâu tây, dưa hấu, hoa hiếm, Bánh mì bí ngô và chăn nuôi bò cho sữa đều đặn.
+Nguyên tắc chung: đừng bán hạt giống lại cho Lily vì chỉ được nửa giá; nông sản chưa bán cất Silo tránh hỏng; so giá thị trường trước khi bán số lượng lớn; giữ lại nguyên liệu cho cối xay gió và thức ăn vật nuôi thay vì bán hết.
+[NPC_BIO|npc_profiles_memory|npc,lily,gorn,elder,thomas,tho ren,thi truong,than thiet,affection] Các NPC chính và độ thân thiết
+Lily là thương nhân hạt giống thân thiện, hay cười, thích thương lượng nhẹ nhàng; thích Hạt bí ngô và Hạt dâu tây, không thích cây héo. Gorn là thợ rèn trầm tính, nói ít, chuyên về dụng cụ và chế tạo; thích quặng sắt và công thức Cuốc vàng, ghét bánh ngọt. Elder Thomas là trưởng làng nghiêm trang, quan tâm phát triển nông trại, an sinh cộng đồng và hóa đơn thu mua cho dân làng.
+NPC có lịch trình và trạng thái hành vi FSM gồm IDLE, WALKING, WORKING, TRADING, FESTIVAL, SLEEPING. Trò chuyện và giao dịch với NPC làm tăng điểm thân thiết, chia bậc Người lạ, Người quen, Bạn bè, Bạn thân. Trong bản chơi hiện tại, tương tác chính với NPC khách là mua bán với Lily và giao hóa đơn cho Elder.
+[QUEST_GUIDE|quests_static_and_ai|quest,nhiem vu,hang ngay,ai quest,phan thuong,xp,thang cap] Nhiệm vụ và phần thưởng
+Bảng Nhiệm vụ bên trái màn hình gồm nhiệm vụ cố định, nhiệm vụ hàng ngày và nhiệm vụ AI cá nhân hóa. Ví dụ: thu hoạch 3 nông sản nhận 120 Coins, 50 XP, 3 Hạt cà rốt; hoàn thành 1 giao dịch nhận 150 Coins, 60 XP, 5 Hạt lúa mì; thu hoạch 10 nông sản nhận 350 Coins, 150 XP, 2 Hạt dâu tây.
+Nhiệm vụ AI được sinh theo cấp độ và phong cách chơi (casual, hardcore, trader, social, collector) với giới hạn phần thưởng, tiến độ đồng bộ khi thu hoạch hoặc giao dịch. Hoàn thành nhiệm vụ là nguồn Coins, XP và hạt giống ổn định cho người mới; nhớ bấm nhận thưởng khi nhiệm vụ hoàn thành.
+[WORLD_LORE|online_offline_save|online,offline,luu game,save,dang nhap,mat mang,tai khoan] Chơi online, offline và lưu game
+Chơi online: server lưu hồ sơ, tiền, Energy, Túi đồ, kho, ô đất, thị trường, nhiệm vụ và vật nuôi; đổi máy đăng nhập lại vẫn còn dữ liệu. Chơi offline: dữ liệu lưu trên máy, chơi được trồng trọt, kho, cối xay gió, nhà kính, mua bán cơ bản và nhiệm vụ mẫu; không có vật nuôi, bảng giá thị trường, hộp thư và Cẩm nang AI đầy đủ, tiến trình offline không đồng bộ lên server sau đó.
+Nút Save trong Cài đặt hoặc ngủ tại nhà chính sẽ lưu bản sao trên máy. Nếu mất mạng giữa chừng, các thao tác online có thể báo lỗi và không tự gửi lại; hãy kiểm tra lại Túi đồ/tiền sau khi mạng ổn định trước khi thao tác tiếp.
+[WORLD_LORE|settings_audio_music|settings,cai dat,am thanh,nhac nen,volume,am luong,tieng] Cài đặt âm thanh và nhạc nền
+Mở Cài đặt để chỉnh âm lượng tổng (Master), nhạc nền (Music) và hiệu ứng (SFX) bằng thanh trượt; mức âm lượng được lưu lại cho lần chơi sau. Nếu không nghe nhạc: kiểm tra thanh Music và Master có đang để 0 không, máy có đang tắt tiếng không, và bản game đã có file nhạc nền chưa.
+Cài đặt còn có lưu/tải game, đăng xuất và thoát game. Một số mục như chế độ tối, ngôn ngữ, hiệu ứng thời tiết và bộ đếm FPS có thể chưa hoạt động trong bản hiện tại.
+[WORLD_LORE|home_farm_scenes|home,farm,khu vuc,chuyen canh,cong,portal,nha chinh,chuong] Khu Home, khu Farm và chuyển cảnh
+Home là khu chính gồm nhà chính, ruộng trồng, nhà kính, cối xay gió, Rương, Silo, Nhà kho và nơi NPC khách ghé thăm. Farm là khu chăn nuôi gồm chuồng gà, chuồng bò và máng ăn. Đi qua cổng chuyển cảnh để qua lại Home và Farm; màn hình chờ hiện trong lúc tải cảnh và đồng bộ dữ liệu.
+Tiền, Túi đồ và trạng thái nhân vật đi theo người chơi qua các cảnh. Vật nuôi ở lại chuồng tại Farm; muốn mua, cho ăn hoặc thu trứng/sữa thì sang Farm. Hồ Lake và câu cá chưa có trong bản chơi hiện tại.
+[WORLD_LORE|ai_guide_how_to_ask|ai guide,cam nang,tro ly,chat ai,hoi gi,huong dan hoi] Hỏi Cẩm nang AI sao cho dễ trả lời đúng
+Nhấn C hoặc mở khung chat để hỏi Cẩm nang AI bằng tiếng Việt, ví dụ: "cách cho gà ăn", "bò bao lâu cho sữa", "trồng gì lãi nhất", "sao cây của tôi bị héo", "bán ở đâu được giá". Hỏi ngắn, nêu rõ vật phẩm hoặc việc đang làm thì câu trả lời sát hơn.
+Cẩm nang trả lời dựa trên tài liệu hướng dẫn của game cho các thông tin như giá, phím tắt, công thức và quy trình; câu hỏi kiến thức chung ngoài game sẽ được trả lời ở mức tham khảo chung. Tính năng chưa có trong game sẽ được nói rõ là chưa có thay vì hướng dẫn bịa.
+[ANIMAL_CARE|animal_troubleshooting|loi vat nuoi,khong thay ga,khong thay bo,mua khong duoc,mang khong an,mat vat nuoi] Không thấy vật nuôi, mua không được, máng không ăn
+Không thấy gà/bò trong chuồng: kiểm tra đang ở khu Farm và chơi online chưa, mở khung chuồng xem số con đã tăng chưa, chờ vài giây sau khi mua để server trừ tiền và đồng bộ; nếu tiền không đủ, con vật mua chờ sẽ bị hủy. Mua không được: chuồng đã đầy (gà tối đa 6, bò tối đa 4), không đủ Coins, hoặc đang offline.
+Máng không ăn: phải cầm đúng Thức ăn gia súc trên hotbar, đủ số lượng cho cả chuồng (mỗi con 1 phần), đứng gần đúng máng của chuồng đó rồi nhấn E. Chuồng chưa có con nào thì không cho ăn được. Thu trứng/sữa chưa được nghĩa là chưa đủ thời gian sau khi cho ăn: gà khoảng 5 phút, bò khoảng 10 phút.
+[WORLD_LORE|general_troubleshooting|loi game,khong vao duoc,mat do,tien khong cap nhat,ket man hinh,lag] Lỗi thường gặp: mất đồ, tiền chưa cập nhật, kẹt cửa sổ
+Tiền hoặc đồ chưa cập nhật sau khi mua/bán/cho ăn: nhiều thao tác chờ server xác nhận qua hàng đợi nên có thể chậm vài giây; đóng mở lại cửa sổ liên quan hoặc chuyển cảnh rồi quay lại để tải lại dữ liệu trước khi thao tác tiếp. Đồ cất kho hiện chậm cũng thường do chờ xác nhận, đừng bấm chuyển đồ liên tục.
+Kẹt cửa sổ: nhấn Esc để đóng cửa sổ đang mở. Không vào được online: kiểm tra mạng và máy chủ game có đang chạy không; chơi offline vẫn vào được nhưng không có vật nuôi, thị trường và Cẩm nang AI đầy đủ. Nếu một tính năng không bấm được, có thể nút đó chưa nối trong bản hiện tại, hãy dùng cách tương tác trực tiếp với vật thể trong cảnh bằng phím E hoặc click.
+[WORLD_LORE|faq_synonyms|faq,hoi dap,cau hoi thuong gap,ga an gi,bo an gi,trong gi,ban o dau,ngu o dau] Câu hỏi thường gặp
+Gà ăn gì, bò ăn gì: cả hai ăn Thức ăn gia súc (item_animal_feed) xay từ 1 Lúa mì + 1 Cà rốt thành 2 phần. Mua gà ở đâu: sang khu Farm, nhấn E vào chuồng gà, 100 Coins một con, tối đa 6 con. Mua bò ở đâu: nhấn E vào chuồng bò, 500 Coins một con, tối đa 4 con.
+Trồng gì lãi nhất: dâu tây và hoa hiếm lãi cao nhưng vốn lớn; người mới trồng lúa mì, cà rốt, ngô. Bán nông sản ở đâu: bán cho Lily bằng phím M hoặc giao hóa đơn Elder bằng phím V để được giá thưởng. Ngủ ở đâu: giường nhà chính khi Energy từ 30% trở xuống. Cất nông sản ở đâu khỏi hỏng: Silo. Hết Energy làm sao: ngủ, ăn thực phẩm hồi Energy, hoặc nghỉ ngoài game 15 phút rồi vào lại.

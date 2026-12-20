@@ -16,6 +16,8 @@ namespace FarmLife.Farming
     public class AnimalBarnController : MonoBehaviour
     {
         public List<AnimalResponse> Animals { get; private set; } = new();
+        public static event System.Action<List<AnimalResponse>> AnimalsChanged;
+        public static event System.Action<string> HousingFed;
 
         public async Task LoadAnimalsAsync()
         {
@@ -26,6 +28,7 @@ namespace FarmLife.Farming
             if (res.IsSuccess && res.Data != null)
             {
                 Animals = res.Data;
+                AnimalsChanged?.Invoke(Animals);
             }
         }
 
@@ -51,6 +54,8 @@ namespace FarmLife.Farming
                     int afterCount = Animals.Count(a => a.AnimalTypeCode == animalTypeCode);
                     if (afterCount > beforeCount) break;
                 }
+                await Task.Delay(1500);
+                await LoadAnimalsAsync();
 
                 return true;
             }
@@ -69,6 +74,7 @@ namespace FarmLife.Farming
                 GameEvents.TriggerNotification("Máng ăn", "Đã đổ đầy thức ăn cho cả chuồng.");
                 await Task.Delay(1500);
                 await LoadAnimalsAsync();
+                HousingFed?.Invoke(animalTypeCode);
                 return true;
             }
             GameEvents.TriggerNotification("Không thể cho ăn", res.FriendlyErrorMessage);

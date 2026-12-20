@@ -71,7 +71,7 @@ farmlife:
     rag:
       docs-location: ${AI_RAG_DOCS_LOCATION:classpath:rag/*.md}
       top-k: 4
-      max-distance: 0.65
+      max-distance: 0.72
       ingest-on-startup: ${AI_RAG_INGEST_ON_STARTUP:true}
       retry-interval-ms: 60000
       embedding-timeout-ms: ${AI_RAG_EMBEDDING_TIMEOUT_MS:3000}

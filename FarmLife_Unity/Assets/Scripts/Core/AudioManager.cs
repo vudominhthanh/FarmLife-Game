@@ -1,4 +1,6 @@
 using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
 
 namespace FarmLife.Core
 {
@@ -25,6 +27,18 @@ namespace FarmLife.Core
         [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.8f;
         [Range(0f, 1f)] [SerializeField] private float sfxVolume = 1.0f;
 
+        [Header("Playlist (Resources/Audio/Music)")]
+        [SerializeField] private bool shufflePlaylist = true;
+        [SerializeField] private float fadeSeconds = 1.5f;
+
+        private readonly List<AudioClip> playlist = new();
+        private readonly Dictionary<string, AudioClip> sfxCache = new();
+        private int currentTrackIndex = -1;
+        private float fadeFactor = 1f;
+        private bool isFading;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Bootstrap() => EnsureExists();
         public float MasterVolume => masterVolume;
         public float MusicVolume => musicVolume;
         public float SfxVolume => sfxVolume;
@@ -47,6 +61,7 @@ namespace FarmLife.Core
             musicVolume = PlayerPrefs.GetFloat("farmlife_vol_music", 0.8f);
             sfxVolume = PlayerPrefs.GetFloat("farmlife_vol_sfx", 1f);
             ApplyVolumes();
+            LoadPlaylist();
         }
 
         public static AudioManager EnsureExists()
@@ -88,11 +103,17 @@ namespace FarmLife.Core
 
         private void Start()
         {
-            if (backgroundMusic != null && !musicSource.isPlaying)
-            {
-                musicSource.clip = backgroundMusic;
-                musicSource.Play();
-            }
+            if (playlist.Count > 0 && !musicSource.isPlaying)
+                PlayNextMusic(randomStart: true);
+        }
+
+        private void Update()
+        {
+            if (playlist.Count <= 1 || isFading || musicSource == null || !musicSource.isPlaying)
+                return;
+            AudioClip clip = musicSource.clip;
+            if (clip != null && clip.length - musicSource.time <= fadeSeconds)
+                StartCoroutine(FadeToNextTrack());
         }
 
         public void PlaySound(AudioClip clip)
@@ -128,6 +149,83 @@ namespace FarmLife.Core
         {
             if (musicSource != null) musicSource.volume = masterVolume * musicVolume;
             if (sfxSource != null) sfxSource.volume = masterVolume * sfxVolume;
+        }
+
+        private void LoadPlaylist()
+        {
+            playlist.Clear();
+            playlist.AddRange(Resources.LoadAll<AudioClip>("Audio/Music"));
+            playlist.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.Ordinal));
+            if (playlist.Count == 0 && backgroundMusic != null)
+                playlist.Add(backgroundMusic);
+            if (musicSource != null)
+                musicSource.loop = playlist.Count <= 1;
+        }
+
+        public void PlayNextMusic(bool randomStart = false)
+        {
+            if (playlist.Count == 0 || musicSource == null) return;
+            if (playlist.Count == 1)
+            {
+                currentTrackIndex = 0;
+            }
+            else if (shufflePlaylist || randomStart)
+            {
+                int next;
+                do { next = Random.Range(0, playlist.Count); }
+                while (next == currentTrackIndex);
+                currentTrackIndex = next;
+            }
+            else
+            {
+                currentTrackIndex = (currentTrackIndex + 1) % playlist.Count;
+            }
+            musicSource.clip = playlist[currentTrackIndex];
+            musicSource.loop = playlist.Count <= 1;
+            musicSource.Play();
+        }
+
+        public void PlayMusicByName(string clipName)
+        {
+            int index = playlist.FindIndex(c => c.name == clipName);
+            if (index < 0 || index == currentTrackIndex) return;
+            currentTrackIndex = index;
+            musicSource.clip = playlist[index];
+            musicSource.loop = playlist.Count <= 1;
+            musicSource.Play();
+        }
+
+        private IEnumerator FadeToNextTrack()
+        {
+            isFading = true;
+            float half = Mathf.Max(0.1f, fadeSeconds * 0.5f);
+            for (float t = 0f; t < half; t += Time.unscaledDeltaTime)
+            {
+                fadeFactor = 1f - t / half;
+                ApplyVolumes();
+                yield return null;
+            }
+            PlayNextMusic();
+            for (float t = 0f; t < half; t += Time.unscaledDeltaTime)
+            {
+                fadeFactor = t / half;
+                ApplyVolumes();
+                yield return null;
+            }
+            fadeFactor = 1f;
+            ApplyVolumes();
+            isFading = false;
+        }
+
+        public void PlaySfx(string clipName)
+        {
+            if (string.IsNullOrEmpty(clipName)) return;
+            if (!sfxCache.TryGetValue(clipName, out AudioClip clip))
+            {
+                clip = Resources.Load<AudioClip>("Audio/SFX/" + clipName);
+                sfxCache[clipName] = clip;
+            }
+            PlaySound(clip);
         }
     }
 }
