@@ -57,11 +57,14 @@ namespace FarmLife.Core
             if (sfxSource == null) sfxSource = gameObject.AddComponent<AudioSource>();
 
             musicSource.loop = true;
+            musicSource.spatialBlend = 0f;
+            sfxSource.spatialBlend = 0f;
             masterVolume = PlayerPrefs.GetFloat("farmlife_vol_master", 1f);
             musicVolume = PlayerPrefs.GetFloat("farmlife_vol_music", 0.8f);
             sfxVolume = PlayerPrefs.GetFloat("farmlife_vol_sfx", 1f);
             ApplyVolumes();
             LoadPlaylist();
+            PlayNextMusic(randomStart: true);
         }
 
         public static AudioManager EnsureExists()
@@ -156,6 +159,7 @@ namespace FarmLife.Core
             playlist.Clear();
             playlist.AddRange(Resources.LoadAll<AudioClip>("Audio/Music"));
             playlist.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.Ordinal));
+            Debug.Log($"[Audio] Playlist count = {playlist.Count}");
             if (playlist.Count == 0 && backgroundMusic != null)
                 playlist.Add(backgroundMusic);
             if (musicSource != null)
@@ -183,6 +187,7 @@ namespace FarmLife.Core
             musicSource.clip = playlist[currentTrackIndex];
             musicSource.loop = playlist.Count <= 1;
             musicSource.Play();
+            Debug.Log($"[Audio] Playing {musicSource.clip.name}, isPlaying={musicSource.isPlaying}, volume={musicSource.volume}, spatial={musicSource.spatialBlend}");
         }
 
         public void PlayMusicByName(string clipName)
