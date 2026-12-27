@@ -104,7 +104,7 @@ namespace FarmLife.Farming
             }
 
             if (spriteRenderer != null)
-                spriteRenderer.sortingOrder = Mathf.RoundToInt(-transform.position.y * 100f) + 10;
+                spriteRenderer.sortingOrder = 50 + Mathf.RoundToInt(-transform.position.y * 5f);
         }
 
         private void PickNext()
@@ -149,8 +149,8 @@ namespace FarmLife.Farming
         private void SetAnimator(bool moving, bool eating)
         {
             if (animator == null) return;
-            animator.SetBool("isMoving", moving);
-            animator.SetBool("isEating", eating);
+            animator.SetBool("IsMoving", moving);
+            animator.SetBool("IsEating", eating);
             animator.SetFloat("horizontal", lastDirection.x);
             animator.SetFloat("vertical", lastDirection.y);
         }

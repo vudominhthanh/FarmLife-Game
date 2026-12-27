@@ -332,12 +332,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0853113c2503b2144a0c9f27cef2ed27, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FarmLife.Farming.AnimalVisualSpawner
-  animalTypeCode: chicken
+  animalTypeCode: cow
   areaSize: {x: 7, y: 7}
   trough: {fileID: 2099367459}
   animatorController: {fileID: 9100000, guid: 573603b78566bcf4ca41ec23411c28f2, type: 2}
   moveSpeed: 0.7
-  visualScale: 3.5
+  visualScale: 1.5
   hopHeight: 0.03
 --- !u!4 &184404680
 Transform:
@@ -25157,7 +25157,7 @@ MonoBehaviour:
   trough: {fileID: 1294250385}
   animatorController: {fileID: 9100000, guid: 1b519f12abecef7408a06f1caf4be936, type: 2}
   moveSpeed: 1.2
-  visualScale: 4
+  visualScale: 1.5
   hopHeight: 0.12
 --- !u!4 &2119846183
 Transform:
