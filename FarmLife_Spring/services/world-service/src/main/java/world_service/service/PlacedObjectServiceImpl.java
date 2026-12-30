@@ -155,7 +155,11 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
     public PlacedObjectResponse updateObjectState(UUID farmId, UUID objectId, UUID playerId, ContainerStateRequest request) {
         PlacedObject obj = getValidatedContainer(farmId, objectId, playerId);
         Map<String, Object> nextMeta = obj.getStateMetadata() != null ? new HashMap<>(obj.getStateMetadata()) : new HashMap<>();
-        nextMeta.putAll(request.stateMetadata());
+        Map<String, Object> safe = new HashMap<>(request.stateMetadata());
+        safe.remove("items");
+        safe.remove("pendingDeposits");
+        safe.remove("containerType");
+        nextMeta.putAll(safe);
         obj.setStateMetadata(nextMeta);
         return mapper.toPlacedObjectResponse(placedObjectRepository.save(obj));
     }
@@ -234,7 +238,7 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
                 playerId,
                 "TRADE_OFFER",
                 objectId,
-                List.of(new ItemQuantity(itemCode, quality, request.quantity())),
+                List.of(ItemQuantity.anyQuality(itemCode, request.quantity())),
                 Instant.now()
         );
         Map<String, Object> payload = objectMapper.convertValue(reserveEvent, new TypeReference<Map<String, Object>>() {});
@@ -261,19 +265,22 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
         List<Map<String, Object>> items = extractItemsList(meta);
 
         String targetCode = request.itemCode().trim();
-        short quality = request.quality() > 0 ? request.quality() : (short) 100;
+        short quality = request.quality();
         int remainingToTake = request.quantity();
 
         List<Map<String, Object>> nextItems = new ArrayList<>();
         int totalRemoved = 0;
+        Map<Integer, Integer> takenByQuality = new HashMap<>();
         for (Map<String, Object> entry : items) {
             String code = String.valueOf(entry.get("itemCode"));
             int q = ((Number) entry.getOrDefault("quality", 100)).intValue();
             int qty = ((Number) entry.getOrDefault("quantity", 0)).intValue();
-            if (remainingToTake > 0 && targetCode.equals(code) && q == quality) {
+            if (remainingToTake > 0 && targetCode.equals(code) && (quality == 0 || q == quality)) {
                 int take = Math.min(qty, remainingToTake);
                 remainingToTake -= take;
                 totalRemoved += take;
+                int grantQuality = q > 0 ? q : 100;
+                takenByQuality.merge(grantQuality, take, Integer::sum);
                 int left = qty - take;
                 if (left > 0) {
                     Map<String, Object> updated = new HashMap<>(entry);
@@ -293,26 +300,27 @@ public class PlacedObjectServiceImpl implements PlacedObjectService {
         obj.setStateMetadata(meta);
         PlacedObject saved = placedObjectRepository.save(obj);
 
-        UUID eventId = UUID.randomUUID();
-        Map<String, Object> grantPayload = new HashMap<>();
-        grantPayload.put("eventId", eventId.toString());
-        grantPayload.put("playerId", playerId.toString());
-        grantPayload.put("itemCode", targetCode);
-        grantPayload.put("quantity", totalRemoved);
-        grantPayload.put("quality", (int) quality);
-        grantPayload.put("reason", "CONTAINER_WITHDRAW");
-        grantPayload.put("refId", objectId.toString());
-
-        outboxEventRepository.save(OutboxEvent.builder()
-                .eventId(eventId)
-                .aggregateType("CONTAINER")
-                .aggregateId(objectId.toString())
-                .eventType("farmlife.world.item-granted.v1")
-                .payload(grantPayload)
-                .status(OutboxStatus.PENDING)
-                .retryCount((short) 0)
-                .createdAt(OffsetDateTime.now())
-                .build());
+        for (Map.Entry<Integer, Integer> taken : takenByQuality.entrySet()) {
+            UUID eventId = UUID.randomUUID();
+            Map<String, Object> grantPayload = new HashMap<>();
+            grantPayload.put("eventId", eventId.toString());
+            grantPayload.put("playerId", playerId.toString());
+            grantPayload.put("itemCode", targetCode);
+            grantPayload.put("quantity", taken.getValue());
+            grantPayload.put("quality", taken.getKey());
+            grantPayload.put("reason", "CONTAINER_WITHDRAW");
+            grantPayload.put("refId", objectId.toString());
+            outboxEventRepository.save(OutboxEvent.builder()
+                    .eventId(eventId)
+                    .aggregateType("CONTAINER")
+                    .aggregateId(objectId.toString())
+                    .eventType("farmlife.world.item-granted.v1")
+                    .payload(grantPayload)
+                    .status(OutboxStatus.PENDING)
+                    .retryCount((short) 0)
+                    .createdAt(OffsetDateTime.now())
+                    .build());
+        }
 
         log.info("Withdrew {} x {} from container {} to player {}", totalRemoved, targetCode, objectId, playerId);
         return mapper.toPlacedObjectResponse(saved);

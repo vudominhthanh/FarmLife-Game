@@ -39,6 +39,15 @@ public class MarketServiceImpl implements MarketService {
     private final EconomyInventoryService inventoryService;
     private final EconomyOutboxService outboxService;
     private final EconomyMapper mapper;
+    private final MerchantStockRepository merchantStockRepository;
+
+    private void adjustTickerSupplyDemand(String itemCode, long supplyDelta, long demandDelta) {
+        tickerRepository.findById(itemCode).ifPresent(ticker -> {
+            ticker.setSupplyVolume24h(Math.max(0L, ticker.getSupplyVolume24h() + supplyDelta));
+            ticker.setDemandVolume24h(Math.max(0L, ticker.getDemandVolume24h() + demandDelta));
+            tickerRepository.save(ticker);
+        });
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -97,6 +106,8 @@ public class MarketServiceImpl implements MarketService {
                 .createdAt(now)
                 .build();
         escrowRepository.save(escrow);
+
+        adjustTickerSupplyDemand(request.itemCode(), request.quantity(), 0);
 
         log.info("Player {} created market listing {} for {} x {} at {} gold/ea",
                 sellerId, saved.getListingId(), request.quantity(), request.itemCode(), request.unitPrice());
@@ -181,6 +192,8 @@ public class MarketServiceImpl implements MarketService {
         );
         outboxService.enqueue(KafkaTopics.TRADE_COMPLETED, "TRADE", savedOrder.getOrderId().toString(), tradeEvent);
 
+        adjustTickerSupplyDemand(listing.getItemCode(), -request.quantity(), request.quantity());
+
         log.info("Player {} bought {} x {} from listing {} for total {} coins (tax: {})",
                 buyerId, request.quantity(), listing.getItemCode(), listingId, totalPrice, tax);
         return mapper.toOrderResponse(savedOrder);
@@ -206,6 +219,7 @@ public class MarketServiceImpl implements MarketService {
 
         listing.setStatus(ListingStatus.CANCELLED);
         listingRepository.save(listing);
+        adjustTickerSupplyDemand(listing.getItemCode(), -listing.getRemainingQuantity(), 0);
         log.info("Cancelled listing {} for seller {}", listingId, sellerId);
     }
 
@@ -227,8 +241,8 @@ public class MarketServiceImpl implements MarketService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<NpcShopOfferResponse> getNpcOffers() {
+    @Transactional
+    public List<NpcShopOfferResponse> getNpcOffers(String season) {
         VisitorSchedule schedule = computeUtcSchedule(Instant.now().getEpochSecond());
         if (!schedule.presentNow() || !schedule.isMerchant()) {
             return List.of();
@@ -237,7 +251,7 @@ public class MarketServiceImpl implements MarketService {
         Map<String, MarketTicker> tickerMap = new HashMap<>();
         tickerRepository.findAll().forEach(t -> tickerMap.put(t.getItemCode(), t));
 
-        return selectRotatingMerchantItems(schedule.bucket()).stream()
+        return selectRotatingMerchantItems(schedule.bucket(), normalizeSeason(season)).stream()
                 .map(item -> {
                     MarketTicker ticker = tickerMap.get(item.getItemCode());
                     long current = ticker != null ? ticker.getCurrentPrice() : Math.max(1L, item.getBaseValue());
@@ -248,6 +262,9 @@ public class MarketServiceImpl implements MarketService {
                     String trend = ticker != null && ticker.getAiState() != null
                             ? String.valueOf(ticker.getAiState().getOrDefault("trend", "STABLE"))
                             : "STABLE";
+                    int stockInitial = initialMerchantStock(schedule.bucket(), item);
+                    int stockRemaining = merchantStockRepository.ensureAndGetRemaining(
+                            schedule.bucket(), item.getItemCode(), stockInitial);
                     return new NpcShopOfferResponse(
                             item.getItemCode(),
                             item.getName(),
@@ -256,10 +273,36 @@ public class MarketServiceImpl implements MarketService {
                             sellPrice,
                             base,
                             trend,
-                            item.getIconAssetKey()
+                            item.getIconAssetKey(),
+                            stockRemaining,
+                            stockInitial
                     );
                 })
                 .toList();
+    }
+
+    private static String normalizeSeason(String season) {
+        if (season == null) return "spring";
+        String s = season.trim().toLowerCase(Locale.ROOT);
+        return switch (s) {
+            case "spring", "summer", "autumn", "winter" -> s;
+            default -> "spring";
+        };
+    }
+
+    private int initialMerchantStock(long bucket, ItemCatalog item) {
+        long h = splitMix64(bucket ^ (item.getItemCode().hashCode() & 0xffffffffL) ^ 0x4C494C5953544F43L);
+        int base = item.getCategory() == ItemCategory.SEED
+                ? 20 + (int) Long.remainderUnsigned(h, 21)   // seed: 20-40
+                : 5 + (int) Long.remainderUnsigned(h, 11);   // hàng khác: 5-15
+        double rarityFactor = switch (item.getRarity() == null ? ItemRarity.COMMON : item.getRarity()) {
+            case COMMON -> 1.0;
+            case UNCOMMON -> 0.75;
+            case RARE -> 0.5;
+            case EPIC -> 0.3;
+            case LEGENDARY -> 0.2;
+        };
+        return Math.max(3, (int) Math.round(base * rarityFactor));
     }
 
     @Override
@@ -272,7 +315,7 @@ public class MarketServiceImpl implements MarketService {
         }
 
         String code = request.itemCode().trim();
-        boolean inRotation = selectRotatingMerchantItems(schedule.bucket()).stream()
+        boolean inRotation = selectRotatingMerchantItems(schedule.bucket(), normalizeSeason(request.season())).stream()
                 .anyMatch(c -> code.equals(c.getItemCode()));
         if (!inRotation) {
             throw new BusinessException(CommonErrorCode.BAD_REQUEST,
@@ -295,6 +338,15 @@ public class MarketServiceImpl implements MarketService {
         if (wallet.getCoins() < totalPrice) {
             throw new BusinessException(CommonErrorCode.INSUFFICIENT_FUNDS,
                     "Không đủ Coins. Cần " + totalPrice + ", hiện có " + wallet.getCoins());
+        }
+
+        int stockInitial = initialMerchantStock(schedule.bucket(), item);
+        merchantStockRepository.ensureAndGetRemaining(schedule.bucket(), code, stockInitial);
+        int stockAfter = merchantStockRepository.tryConsume(schedule.bucket(), code, request.quantity());
+        if (stockAfter < 0) {
+            int remaining = merchantStockRepository.remaining(schedule.bucket(), code);
+            throw new BusinessException(CommonErrorCode.BAD_REQUEST,
+                    "Lily chỉ còn " + remaining + " x " + item.getName() + " trong chuyến này.");
         }
 
         long balanceAfter = wallet.getCoins() - totalPrice;
@@ -348,10 +400,13 @@ public class MarketServiceImpl implements MarketService {
         long unitPrice = item.getCategory() == ItemCategory.SEED ? Math.max(1L, tickerPrice / 2) : tickerPrice;
         long totalPrice = unitPrice * request.quantity();
 
+        Wallet wallet = walletRepository.findByPlayerId(playerId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
+
         UUID tradeRefId = UUID.randomUUID();
         ReserveOutcome outcome = inventoryService.reserveItems(
                 playerId,
-                List.of(new ItemQuantity(code, request.quantity())),
+                List.of(ItemQuantity.anyQuality(code, request.quantity())),
                 tradeRefId,
                 ReservationReason.TRADE_OFFER
         );
@@ -360,8 +415,6 @@ public class MarketServiceImpl implements MarketService {
                     "Không đủ vật phẩm để bán: " + code);
         }
 
-        Wallet wallet = walletRepository.findByPlayerId(playerId)
-                .orElseThrow(() -> new BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND, "Wallet not found: " + playerId));
         long balanceAfter = wallet.getCoins() + totalPrice;
         wallet.setCoins(balanceAfter);
         walletRepository.save(wallet);
@@ -427,7 +480,7 @@ public class MarketServiceImpl implements MarketService {
         return new VisitorSchedule(bucket, slotStart, visitEnd, nextSlotStart, staySeconds, presentNow, isMerchant);
     }
 
-    private List<ItemCatalog> selectRotatingMerchantItems(long bucket) {
+    private List<ItemCatalog> selectRotatingMerchantItems(long bucket, String season) {
         List<ItemCatalog> activeTradable = itemCatalogRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getIsActive()) && Boolean.TRUE.equals(c.getIsTradable()))
                 .sorted(Comparator.comparing(ItemCatalog::getItemCode))
@@ -437,7 +490,7 @@ public class MarketServiceImpl implements MarketService {
         List<ItemCatalog> goods = new ArrayList<>();
         for (ItemCatalog c : activeTradable) {
             if (c.getCategory() == ItemCategory.SEED) {
-                seeds.add(c);
+                if (isSeedInSeason(c, season)) seeds.add(c);
             } else if (c.getCategory() != ItemCategory.TOOL && c.getCategory() != ItemCategory.DECOR) {
                 goods.add(c);
             }
@@ -456,6 +509,14 @@ public class MarketServiceImpl implements MarketService {
 
         picked.sort(Comparator.comparing(ItemCatalog::getCategory).thenComparing(ItemCatalog::getItemCode));
         return picked;
+    }
+
+    private boolean isSeedInSeason(ItemCatalog item, String season) {
+        Object raw = item.getMetadata() == null ? null : item.getMetadata().get("season");
+        if (raw == null) return true;
+        return Arrays.stream(String.valueOf(raw).toLowerCase(Locale.ROOT).split(","))
+                .map(String::trim)
+                .anyMatch(season::equals);
     }
 
     @Override

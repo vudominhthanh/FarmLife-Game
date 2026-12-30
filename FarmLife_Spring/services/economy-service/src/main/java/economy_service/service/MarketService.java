@@ -14,7 +14,7 @@ public interface MarketService {
     void cancelListing(UUID sellerId, UUID listingId);
     List<MarketTickerResponse> getTickers();
     List<PriceCandleResponse> getCandles(String itemCode, int limit);
-    List<NpcShopOfferResponse> getNpcOffers();
+    List<NpcShopOfferResponse> getNpcOffers(String season);
     NpcVisitorResponse getCurrentNpcVisitor(UUID playerId);
     NpcTradeResponse npcBuy(UUID playerId, NpcTradeRequest request);
     NpcTradeResponse npcSell(UUID playerId, NpcTradeRequest request);

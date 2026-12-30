@@ -5,9 +5,6 @@ using UnityEngine.Serialization;
 
 namespace FarmLife.Inventory
 {
-    /// <summary>
-    /// Coordinates Backpack, Hotbar, Containers, and Drag-Drop actions.
-    /// </summary>
     public class InventoryController : MonoBehaviour
     {
         public static InventoryController Instance { get; private set; }
@@ -99,6 +96,12 @@ namespace FarmLife.Inventory
 
         public bool TransferItem(string fromContainerId, int fromSlotIndex, string toContainerId, int toSlotIndex)
         {
+            bool online = FarmLife.Core.Network.AuthManager.IsLoggedIn && !FarmLife.Core.Network.AuthManager.IsOfflineMode;
+            if (online && service != null && service.IsSyncBusy)
+            {
+                GameEvents.TriggerNotification("Đang đồng bộ kho", "Chờ thao tác trước xác nhận xong rồi thử lại.");
+                return false;
+            }
             if (service == null) return false;
             var fromContainer = service.GetContainer(fromContainerId);
             var toContainer = service.GetContainer(toContainerId);
@@ -206,6 +209,12 @@ namespace FarmLife.Inventory
 
         public bool QuickTransfer(string fromContainerId, int fromSlotIndex, string toContainerId)
         {
+            bool online = FarmLife.Core.Network.AuthManager.IsLoggedIn && !FarmLife.Core.Network.AuthManager.IsOfflineMode;
+            if (online && service != null && service.IsSyncBusy)
+            {
+                GameEvents.TriggerNotification("Đang đồng bộ kho", "Chờ thao tác trước xác nhận xong rồi thử lại.");
+                return false;
+            }
             if (!TryApplyQuickTransferLocal(fromContainerId, fromSlotIndex, toContainerId, out string itemCode, out int qty, out short quality))
             {
                 return false;
@@ -303,6 +312,7 @@ namespace FarmLife.Inventory
 
         private void AdvanceContainerSpoilage(InventoryContainer container, int minutes)
         {
+            if (FarmLife.Core.Network.AuthManager.IsLoggedIn && !FarmLife.Core.Network.AuthManager.IsOfflineMode) return;
             if (container == null || container.IsSpoilageProtected) return;
             bool anySpoiled = false;
             for (int i = 0; i < container.Slots.Count; i++)

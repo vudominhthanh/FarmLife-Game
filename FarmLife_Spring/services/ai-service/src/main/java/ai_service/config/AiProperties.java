@@ -26,6 +26,8 @@ public class AiProperties {
         private double maxDistance = 0.65;
         private boolean ingestOnStartup = true;
         private long retryIntervalMs = 60000L;
+        private long embeddingTimeoutMs = 3000L;
+        private long chatTimeoutMs = 8000L;
     }
 
     @Getter

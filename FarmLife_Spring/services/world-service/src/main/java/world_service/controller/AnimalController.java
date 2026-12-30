@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import world_service.dto.AnimalResponse;
 import world_service.dto.CollectProductResponse;
 import world_service.service.AnimalService;
+import jakarta.validation.Valid;
+import world_service.dto.BuyAnimalRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +25,24 @@ public class AnimalController {
             @RequestHeader("X-Player-Id") UUID playerId
     ) {
         return ResponseEntity.ok(animalService.getAnimals(farmId, playerId));
+    }
+
+    @PostMapping("/buy")
+    public ResponseEntity<AnimalResponse> buyAnimal(
+            @PathVariable UUID farmId,
+            @Valid @RequestBody BuyAnimalRequest request,
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(animalService.buyAnimal(farmId, request.animalTypeCode(), playerId));
+    }
+
+    @PostMapping("/housing/{animalTypeCode}/feed-all")
+    public ResponseEntity<List<AnimalResponse>> feedHousing(
+            @PathVariable UUID farmId,
+            @PathVariable String animalTypeCode,
+            @RequestHeader("X-Player-Id") UUID playerId
+    ) {
+        return ResponseEntity.ok(animalService.feedHousing(farmId, animalTypeCode, playerId));
     }
 
     @PostMapping("/{animalId}/feed")

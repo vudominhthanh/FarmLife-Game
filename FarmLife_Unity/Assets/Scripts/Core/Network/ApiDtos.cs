@@ -153,6 +153,8 @@ namespace FarmLife.Core.Network
         [JsonProperty("soilQuality")] public short SoilQuality;
         [JsonProperty("terrainType")] public string TerrainType;
         [JsonProperty("locked")] public bool Locked;
+        [JsonProperty("soilState")] public string SoilState;
+        [JsonProperty("lastWateredAt")] public string LastWateredAt;
         [JsonProperty("activePlanting")] public ActivePlantingResponse ActivePlanting;
     }
 
@@ -360,6 +362,8 @@ namespace FarmLife.Core.Network
         [JsonProperty("demandVolume24h")] public long DemandVolume24h;
         [JsonProperty("volatilityFactor")] public decimal VolatilityFactor;
         [JsonProperty("updatedAt")] public string UpdatedAt;
+        [JsonProperty("trend")] public string Trend;
+        [JsonProperty("lastPercentChange")] public double LastPercentChange;
     }
 
     public class PriceCandleResponse
@@ -639,12 +643,15 @@ namespace FarmLife.Core.Network
         [JsonProperty("basePrice")] public long BasePrice;
         [JsonProperty("trend")] public string Trend;
         [JsonProperty("iconAssetKey")] public string IconAssetKey;
+        [JsonProperty("stockRemaining")] public int StockRemaining;
+        [JsonProperty("stockInitial")] public int StockInitial;
     }
 
     public class NpcTradeRequest
     {
         [JsonProperty("itemCode")] public string ItemCode;
         [JsonProperty("quantity")] public int Quantity = 1;
+        [JsonProperty("season")] public string Season;
     }
 
     public class NpcTradeResponse

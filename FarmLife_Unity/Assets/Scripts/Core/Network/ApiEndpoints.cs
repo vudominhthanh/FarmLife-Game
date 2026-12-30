@@ -31,6 +31,7 @@ namespace FarmLife.Core.Network
         public const string FarmMe = "/api/v1/farms/me";
         public static string FarmById(string farmId) => $"/api/v1/farms/{farmId}";
         public static string FarmPlots(string farmId) => $"/api/v1/farms/{farmId}/plots";
+        public static string PlotTill(string farmId, string plotId) => $"/api/v1/farms/{farmId}/plots/{plotId}/till";
         public static string PlotPlant(string farmId, string plotId) => $"/api/v1/farms/{farmId}/plots/{plotId}/plant";
         public static string PlotWater(string farmId, string plotId) => $"/api/v1/farms/{farmId}/plots/{plotId}/water";
         public static string PlotHarvest(string farmId, string plotId) => $"/api/v1/farms/{farmId}/plots/{plotId}/harvest";

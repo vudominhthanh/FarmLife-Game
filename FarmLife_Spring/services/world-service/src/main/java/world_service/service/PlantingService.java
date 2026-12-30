@@ -9,6 +9,7 @@ import world_service.dto.PlotResponse;
 import java.util.UUID;
 
 public interface PlantingService {
+    PlotResponse tillPlot(UUID farmId, UUID plotId, UUID playerId);
     ActivePlantingResponse plantCrop(UUID farmId, UUID plotId, UUID playerId, PlantCropRequest request);
     PlotResponse waterPlot(UUID farmId, UUID plotId, UUID playerId);
     HarvestResponse harvestCrop(UUID farmId, UUID plotId, UUID playerId);

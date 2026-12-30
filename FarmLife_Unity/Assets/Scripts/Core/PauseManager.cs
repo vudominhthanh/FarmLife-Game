@@ -11,6 +11,8 @@ namespace FarmLife.Core
 
         public bool IsPaused => activePauseReasons.Count > 0;
 
+        public string DebugReasons => string.Join(",", activePauseReasons);//?
+
         private void Awake()
         {
             if (Instance != null && Instance != this)

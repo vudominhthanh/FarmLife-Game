@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
+import world_service.entity.enums.PlotSoilState;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -52,4 +53,18 @@ public class Plot {
 
     @Column(name="is_locked", nullable=false)
     private boolean locked=false;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(name="soil_state", nullable=false, length=20)
+    @NotNull
+    private PlotSoilState soilState = PlotSoilState.EMPTY;
+
+    @Column(name="last_watered_at")
+    private OffsetDateTime lastWateredAt;
+
+    @Version
+    @Builder.Default
+    @Column(nullable=false)
+    private Long version = 0L;
 }

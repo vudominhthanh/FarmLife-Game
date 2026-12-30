@@ -5,13 +5,10 @@ using FarmLife.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using FarmLife.NPC;
 
 namespace FarmLife.Trading
 {
-    /// <summary>
-    /// Merchant Shop panel with separate Buy List (cloned from BuyForm) and Sell List (cloned from SellForm).
-    /// Toggling ShopBtn shows Buy list; toggling SellBtn shows Sell list. Live WalletCoins sync included.
-    /// </summary>
     public class MerchantUI : MonoBehaviour
     {
         [Header("Window Root & Header")]
@@ -111,6 +108,13 @@ namespace FarmLife.Trading
 
         public async void Open()
         {
+            var visitor = NpcVisitorManager.Instance;
+            if (visitor != null && (!visitor.IsVisitorPresent || visitor.ActiveRole != NpcRoleType.Merchant))
+            {
+                GameEvents.TriggerNotification("Lily chưa ghé", "Thương Nhân Lily hiện không có mặt. Hãy chờ lượt ghé tiếp theo.");
+                Close();
+                return;
+            }
             if (windowRoot != null) windowRoot.SetActive(true);
             PauseManager.Instance?.SetPause("merchant_window", true);
             RefreshWalletLabel();
@@ -179,9 +183,9 @@ namespace FarmLife.Trading
                     row,
                     def != null ? def.Icon : null,
                     offer.DisplayName,
-                    $"x1 (Co:{owned})",
+                    offer.Stock >= 0 ? $"Còn:{offer.Stock} (Co:{owned})" : $"x1 (Co:{owned})",
                     $"{unitPrice}",
-                    "Buy",
+                    offer.IsAvailable ? "Buy" : "Hết",
                     async () => { if (await controller.BuyOfferAsync(offer, 1)) RefreshUI(); }
                 );
             }
@@ -228,7 +232,7 @@ namespace FarmLife.Trading
                 var def = sample.Definition ?? inventoryController.Service?.GetOrCreateDefinition(code);
                 string dispName = def != null ? def.DisplayName : ItemDefinition.GetDefaultVietnameseName(code);
                 long fallbackSell = def != null ? def.BaseSellPrice : 15;
-                long aiPrice = controller.Service != null ? controller.Service.GetAiPriceForItem(code, fallbackSell) : fallbackSell;
+                long aiPrice = controller.GetSellPrice(code, fallbackSell);
 
                 GameObject row = SpawnRowFromTemplate(sellRowTemplate, sellListParent, "SellRow_" + code, "SellBtn");
                 PopulateRowFields(

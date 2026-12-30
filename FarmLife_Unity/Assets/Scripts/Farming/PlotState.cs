@@ -185,11 +185,18 @@ namespace FarmLife.Farming
             {
                 crop = null;
                 isPendingServer = false;
-                if (soilState == SoilState.Growing || soilState == SoilState.Ready || soilState == SoilState.Withered)
-                {
-                    soilState = SoilState.Tilled;
-                }
+                soilState = ParseBareSoilState(serverPlot.SoilState, soilState);
             }
+        }
+
+        private static SoilState ParseBareSoilState(string value, SoilState fallback)
+        {
+            if (string.Equals(value, "EMPTY", StringComparison.OrdinalIgnoreCase)) return SoilState.Empty;
+            if (string.Equals(value, "TILLED", StringComparison.OrdinalIgnoreCase)) return SoilState.Tilled;
+            if (string.Equals(value, "WATERED", StringComparison.OrdinalIgnoreCase)) return SoilState.Watered;
+            return fallback == SoilState.Growing || fallback == SoilState.Ready || fallback == SoilState.Withered
+                ? SoilState.Tilled
+                : fallback;
         }
 
         public void SetPending(bool pending) => isPendingServer = pending;

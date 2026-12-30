@@ -33,6 +33,7 @@ namespace FarmLife.AIChat
         private PlayerProfile profile;
         private bool isBusy = false;
         private bool layoutConfigured = false;
+        private bool bound;
 
         public bool IsOpen => sideDrawer != null ? sideDrawer.IsOpen : (windowRoot != null && windowRoot.activeSelf);
 
@@ -40,6 +41,8 @@ namespace FarmLife.AIChat
         {
             controller = ctrl;
             profile = p;
+            if (bound) return;
+            bound = true;
             if (sideDrawer == null) sideDrawer = GetComponent<SideDrawerPanel>();
             if (sideDrawer != null)
             {

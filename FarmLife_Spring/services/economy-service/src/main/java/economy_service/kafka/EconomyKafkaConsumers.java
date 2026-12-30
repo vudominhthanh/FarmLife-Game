@@ -63,6 +63,29 @@ public class EconomyKafkaConsumers {
         }
 
         ItemReserveRequestedEvent payload = envelope.payload();
+
+        if ("BUY_ANIMAL".equals(payload.reason())) {
+            long price = payload.items() != null && !payload.items().isEmpty()
+                    ? payload.items().get(0).quantity() : 0L;
+            boolean paid = price > 0 && walletService.spendGold(payload.playerId(), price, "BUY_ANIMAL");
+            outboxService.enqueue(
+                    KafkaTopics.RESERVATION_RESOLVED,
+                    "RESERVATION",
+                    payload.playerId().toString(),
+                    new ReservationResolvedEvent(
+                            payload.reservationId(),
+                            payload.playerId(),
+                            payload.reason(),
+                            payload.refId(),
+                            paid,
+                            paid ? null : "INSUFFICIENT_FUNDS",
+                            payload.items()
+                    )
+            );
+            markProcessed(envelope.eventId());
+            return;
+        }
+
         ReserveOutcome outcome = inventoryService.reserveAndCommitItems(payload);
         if (!outcome.success()) {
             log.info("Reservation {} failed for player {}: {}",

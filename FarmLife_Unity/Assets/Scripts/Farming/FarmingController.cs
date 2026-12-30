@@ -20,6 +20,7 @@ namespace FarmLife.Farming
         [SerializeField] private CropDatabase cropDatabase;
 
         private readonly Dictionary<string, CropPlot> plotViews = new();
+        private static readonly Dictionary<string, PlotState> offlinePlotStates = new();
         private readonly Dictionary<string, CropData> cropCatalog = new();
 
         private FarmingService service;
@@ -107,13 +108,50 @@ namespace FarmLife.Farming
             plotViews.Clear();
             for (int i = 0; i < found.Length; i++)
             {
-                found[i].InitializePlot(this);
+                bool offline = !AuthManager.IsLoggedIn || AuthManager.IsOfflineMode;
+                if (offline && offlinePlotStates.TryGetValue(found[i].name, out var savedState))
+                    found[i].InitializePlot(this, savedState);
+                else
+                    found[i].InitializePlot(this);
+
+                if (offline)
+                    offlinePlotStates[found[i].name] = found[i].PlotState;
                 string key = string.IsNullOrEmpty(found[i].PlotId) || plotViews.ContainsKey(found[i].PlotId)
                     ? $"{found[i].name}_{i}"
                     : found[i].PlotId;
                 plotViews[key] = found[i];
             }
+            Debug.Log($"[Farming] Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} views={found.Length} serverPlots={service?.ServerPlots?.Count ?? 0} farmId={service?.ActiveFarmId}");
             SyncPlotsFromServer();
+
+            int plantedServer = 0;
+            int viewsWithCrop = 0;
+            int missingCropData = 0;
+            string sampleCrop = "";
+
+            if (service?.ServerPlots != null)
+            {
+                foreach (var p in service.ServerPlots)
+                {
+                    if (p.ActivePlanting == null) continue;
+                    plantedServer++;
+                    sampleCrop = p.ActivePlanting.CropCode;
+                    if (GetCropData(p.ActivePlanting.CropCode) == null)
+                        missingCropData++;
+                }
+            }
+
+            foreach (var view in found)
+            {
+                if (view != null && view.PlotState?.Crop != null)
+                    viewsWithCrop++;
+            }
+
+            string samplePlotId = service?.ServerPlots != null && service.ServerPlots.Count > 0
+                ? service.ServerPlots[0].PlotId
+                : "";
+
+            Debug.Log($"[Farming] Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} views={found.Length} serverPlots={service?.ServerPlots?.Count ?? 0} plantedServer={plantedServer} viewsWithCrop={viewsWithCrop} missingCropData={missingCropData} sampleCrop={sampleCrop} catalog={cropCatalog.Count} plotViews={plotViews.Count} samplePlotId={samplePlotId}");
         }
 
         public void SyncPlotsFromServer()
@@ -141,6 +179,15 @@ namespace FarmLife.Farming
 
             var allViews = new List<CropPlot>(plotViews.Values);
             allViews.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+            if (allViews.Count == service.ServerPlots.Count)
+            {
+                for (int i = 0; i < allViews.Count; i++)
+                {
+                    BindServerPlotToView(allViews[i], service.ServerPlots[i]);
+                }
+                return;
+            }
 
             var boundViews = new HashSet<CropPlot>();
             var unmatchedServer = new List<PlotResponse>();
@@ -219,6 +266,8 @@ namespace FarmLife.Farming
             view.SetServerPlotId(serverPlot.PlotId);
             int stages = serverPlot.ActivePlanting != null ? (GetCropData(serverPlot.ActivePlanting.CropCode)?.TotalStages ?? 6) : 6;
             view.PlotState.SyncFromServer(serverPlot, stages);
+            if (serverPlot.ActivePlanting != null)
+                Debug.Log($"[BindPlot] view={view.name} serverCrop={serverPlot.ActivePlanting.CropCode} stateCrop={view.PlotState.Crop?.CropCode}");//?
             plotViews[serverPlot.PlotId] = view;
             view.UpdateVisuals();
         }
@@ -248,9 +297,14 @@ namespace FarmLife.Farming
                             GameEvents.TriggerNotification("Dọn đất thất bại", clrRes.FriendlyErrorMessage);
                             return;
                         }
+                        if (clrRes.Data != null) state.SyncFromServer(clrRes.Data);
+                        else state.ClearCrop();
+                    }
+                    else
+                    {
+                        state.ClearCrop();
                     }
                     energyCtrl?.TrySpend(GameConstants.CLEAR_WITHERED_ENERGY_COST);
-                    state.ClearCrop();
                     plot.UpdateVisuals();
                     GameEvents.TriggerPlotCleared(state.PlotId);
                 }
@@ -287,6 +341,7 @@ namespace FarmLife.Farming
                         GameEvents.TriggerCropHarvested(state.PlotId, res.Data.HarvestItemCode, res.Data.Quantity, state.IsGreenhouse);
                         GameEvents.TriggerNotification("Thu hoạch thành công", $"+{res.Data.Quantity}x {res.Data.HarvestItemCode} (+{res.Data.ExpGained} XP)");
                         if (invCtrl != null && invCtrl.Service != null) await invCtrl.Service.FetchInventoryAsync();
+                        await service.FetchPlotsAsync();
                     }
                 }
                 else
@@ -308,8 +363,25 @@ namespace FarmLife.Farming
             // 3. Cuốc đất
             if (heldDef != null && heldDef.ToolType == ToolType.Hoe && state.SoilState == SoilState.Empty)
             {
-                if (energyCtrl != null && !energyCtrl.TrySpend(GameConstants.TILL_ENERGY_COST)) return;
-                state.Till();
+                if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.TILL_ENERGY_COST)) return;
+
+                if (!state.IsGreenhouse && AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                {
+                    var res = await service.TillPlotAsync(state.PlotId);
+                    if (!res.IsSuccess)
+                    {
+                        GameEvents.TriggerNotification("Cuốc đất thất bại", res.FriendlyErrorMessage);
+                        return;
+                    }
+                    if (res.Data != null) state.SyncFromServer(res.Data);
+                    else state.Till();
+                }
+                else
+                {
+                    state.Till();
+                }
+
+                energyCtrl?.TrySpend(GameConstants.TILL_ENERGY_COST);
                 plot.UpdateVisuals();
                 GameEvents.TriggerPlotCleared(state.PlotId);
                 return;
@@ -318,9 +390,14 @@ namespace FarmLife.Farming
             // 4. Tưới nước
             if (heldDef != null && heldDef.ToolType == ToolType.WateringCan)
             {
+                if (!state.IsGreenhouse && state.Crop == null && state.SoilState == SoilState.Empty)
+                {
+                    GameEvents.TriggerNotification("Chưa cuốc đất", "Hãy dùng Cuốc (Hoe) xới đất trước khi tưới!");
+                    return;
+                }
                 if (energyCtrl != null && !energyCtrl.CanPerformAction(GameConstants.WATER_ENERGY_COST)) return;
 
-                if (AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
+                if (!state.IsGreenhouse && AuthManager.IsLoggedIn && !AuthManager.IsOfflineMode && service != null && !string.IsNullOrEmpty(service.ActiveFarmId))
                 {
                     var res = await service.WaterPlotAsync(state.PlotId);
                     if (!res.IsSuccess)
@@ -384,8 +461,12 @@ namespace FarmLife.Farming
                         return;
                     }
 
-                    if (res.Data != null) state.Plant(res.Data.CropCode, 0);
-                    state.SetPending(true); // Sẽ được xóa pending khi WebSocket reservation.resolved.v1 về
+                    if (res.Data != null)
+                    {
+                        state.Plant(res.Data.CropCode, 0);
+                        state.Crop?.SyncFromServer(res.Data, cropDef.TotalStages);
+                    }
+                    state.SetPending(true); 
                     energyCtrl?.TrySpend(GameConstants.PLANT_ENERGY_COST);
                     plot.UpdateVisuals();
                     GameEvents.TriggerCropPlanted(state.PlotId, cropDef.CropCode, state.IsGreenhouse);

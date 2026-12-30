@@ -12,7 +12,7 @@ namespace FarmLife.Inventory
         [SerializeField] private int amount;
         [SerializeField] private int lockedAmount;
         [SerializeField] private short quality = 100;
-        [SerializeField] private int remainingFreshMinutes = -1; // -1 = không hỏng
+        [SerializeField] private int remainingFreshMinutes = -1; 
 
         [NonSerialized] private ItemDefinition cachedDefinition;
 
@@ -192,7 +192,7 @@ namespace FarmLife.Inventory
                 for (int i = 0; i < slots.Count && remaining > 0; i++)
                 {
                     var slot = slots[i];
-                    if (!slot.IsEmpty && slot.ItemCode == item.ItemCode && !slot.IsFull)
+                    if (!slot.IsEmpty && slot.ItemCode == item.ItemCode && slot.Quality == quality && !slot.IsFull)
                     {
                         if (slot.Definition == null) slot.BindDefinition(item);
                         remaining = slot.Add(remaining);

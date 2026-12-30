@@ -53,6 +53,8 @@ public class WorldMapper {
                 plot.getSoilQuality(),
                 plot.getTerrainType(),
                 plot.isLocked(),
+                plot.getSoilState() != null ? plot.getSoilState().name().toLowerCase() : "empty",
+                plot.getLastWateredAt(),
                 toPlantingResponse(planting)
         );
     }

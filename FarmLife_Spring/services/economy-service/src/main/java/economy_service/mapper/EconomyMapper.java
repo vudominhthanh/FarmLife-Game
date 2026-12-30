@@ -48,7 +48,9 @@ public class EconomyMapper {
                 t.getSupplyVolume24h(),
                 t.getDemandVolume24h(),
                 t.getVolatilityFactor(),
-                t.getUpdatedAt()
+                t.getUpdatedAt(),
+                t.getAiState() != null ? String.valueOf(t.getAiState().getOrDefault("trend", "STABLE")) : "STABLE",
+                t.getAiState() != null && t.getAiState().get("lastPercentChange") instanceof Number n ? n.doubleValue() : 0.0
         );
     }
 

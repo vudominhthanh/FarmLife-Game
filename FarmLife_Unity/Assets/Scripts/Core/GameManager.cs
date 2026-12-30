@@ -17,13 +17,11 @@ using FarmLife.TimeSystem;
 using FarmLife.Trading;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Collections;
+using UnityEngine.EventSystems;
 
 namespace FarmLife.Core
 {
-    /// <summary>
-    /// Central Feature-based Coordinator replacing the monolithic GameBootstrapper.
-    /// Initializes Core Network, Feature Controllers, binds UI panels, and runs initial Backend sync.
-    /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -51,6 +49,10 @@ namespace FarmLife.Core
         public AreaUnlockService AreaUnlockSvc { get; private set; }
         public SaveService SaveSvc { get; private set; }
 
+        private Coroutine rebindRoutine;
+        private int sceneLoadGeneration;
+        private bool sceneTransitionLoading;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -76,6 +78,157 @@ namespace FarmLife.Core
             GameEvents.OnTimeAdvanced -= HandleSpoilageOnTimeAdvance;
             GameEvents.OnDayChanged -= HandleDayChanged;
             if (Instance == this) Instance = null;
+        }
+
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+        }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Login") return;
+
+            int generation = ++sceneLoadGeneration;
+            if (rebindRoutine != null) StopCoroutine(rebindRoutine);
+            rebindRoutine = StartCoroutine(RebindAfterSceneLoad(generation));
+        }
+
+        public void BeginSceneTransition()
+        {
+            sceneTransitionLoading = true;
+        }
+
+        public void CancelSceneTransition()
+        {
+            sceneTransitionLoading = false;
+        }
+
+        private IEnumerator RebindAfterSceneLoad(int generation)
+        {
+            yield return null;
+            yield return new WaitForEndOfFrame();
+
+            if (generation != sceneLoadGeneration) yield break;
+
+            PauseManager.Instance?.ClearAllPauses();
+            EnsureSingleEventSystem();
+            BindSceneViewsAndUI();
+            PlacePlayerAtSpawn();
+            _ = FinishSceneTransitionAsync(generation);
+            rebindRoutine = null;
+        }
+
+        private async Task FinishSceneTransitionAsync(int generation)
+        {
+            try
+            {
+                Task refreshTask = RefreshAfterSceneLoad(generation);
+                Task completedTask = await Task.WhenAny(refreshTask, Task.Delay(5000));
+
+                if (completedTask == refreshTask)
+                {
+                    await refreshTask;
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        "[GameManager] Refresh sau chuyển scene quá 5 giây; ẩn màn hình chờ để tránh khóa game.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[GameManager] Refresh sau chuyển scene lỗi: {ex.Message}");
+            }
+
+            if (generation != sceneLoadGeneration) return;
+            if (!sceneTransitionLoading) return;
+
+            sceneTransitionLoading = false;
+
+            SessionLoadingScreen loading = SessionLoadingScreen.Instance;
+            if (loading != null && loading.IsShowing)
+            {
+                await loading.FadeOutAndHideAsync(
+                    fadeOutDuration: 0.35f,
+                    minDisplayDuration: 0.45f);
+            }
+        }
+
+        private static void EnsureSingleEventSystem()
+        {
+            var systems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
+            EventSystem keep = null;
+
+            foreach (var system in systems)
+            {
+                if (system.gameObject.activeInHierarchy)
+                {
+                    keep = system;
+                    break;
+                }
+            }
+
+            if (keep == null && systems.Length > 0) keep = systems[0];
+
+            foreach (var system in systems)
+            {
+                if (system != keep) system.gameObject.SetActive(false);
+            }
+
+            if (keep != null) keep.gameObject.SetActive(true);
+        }
+
+        private async Task RefreshAfterSceneLoad(int generation)
+        {
+            FindUi<HUDController>()?.UpdateAll();
+            FindUi<ContainerUI>()?.RefreshAll();
+
+            if (!AuthManager.IsLoggedIn || AuthManager.IsOfflineMode) return;
+
+            async Task Safe(Task task, string name)
+            {
+                try { await task; }
+                catch (Exception ex) { Debug.LogWarning($"[GameManager] {name} failed: {ex.Message}"); }
+            }
+
+            await Task.WhenAll(
+                Safe(LevelController.LoadFromBackendAsync(), "profile/wallet"),
+                Safe(InventoryCtrl.Service.FetchInventoryAsync(), "inventory"),
+                Safe(InventoryCtrl.Service.FetchContainersFromServerAsync(), "containers"),
+                Safe(FarmingCtrl.Service.FetchMyFarmAsync(), "farm/plots")
+            );
+
+            if (generation != sceneLoadGeneration) return;
+
+            FindUi<HUDController>()?.UpdateAll();
+            FindUi<ContainerUI>()?.RefreshAll();
+            FarmingCtrl.SyncPlotsFromServer();
+        }
+
+        private void PlacePlayerAtSpawn()
+        {
+            string spawnId = ScenePortal.ConsumePendingSpawnId();
+            if (string.IsNullOrEmpty(spawnId)) return;
+            var player = FindAnyObjectByType<PlayerMovement>();
+            if (player == null) return;
+            foreach (var spawn in FindObjectsByType<SpawnPoint>(FindObjectsInactive.Include))
+            {
+                if (spawn.SpawnId != spawnId) continue;
+                player.transform.position = spawn.transform.position;
+                var rb = player.GetComponent<Rigidbody2D>();
+                if (rb != null)
+                {
+                    rb.position = spawn.transform.position;
+                    rb.linearVelocity = Vector2.zero;
+                }
+                return;
+            }
         }
 
         private async Task InitializeSessionAsync()
@@ -209,6 +362,25 @@ namespace FarmLife.Core
 
         private T GetOrAdd<T>() where T : Component => GetComponent<T>() ?? gameObject.AddComponent<T>();
 
+        private static T FindUi<T>() where T : Component
+        {
+            var all = FindObjectsByType<T>(FindObjectsInactive.Include);
+
+            foreach (var item in all)
+            {
+                if (item.gameObject.scene.name == "DontDestroyOnLoad")
+                    return item;
+            }
+
+            foreach (var item in all)
+            {
+                if (item.gameObject.activeInHierarchy)
+                    return item;
+            }
+
+            return all.Length > 0 ? all[0] : null;
+        }
+
         public void BindSceneViewsAndUI()
         {
             // Player
@@ -218,6 +390,9 @@ namespace FarmLife.Core
                 move.BindProfile(LevelController.Profile);
                 SettingsCtrl.Bind(move);
             }
+
+            if (FarmingCtrl == null)
+                FarmingCtrl = FindAnyObjectByType<FarmingController>();
 
             var toolCtrl = FindAnyObjectByType<PlayerToolController>();
             if (toolCtrl != null) toolCtrl.Bind(FarmingCtrl, InventoryCtrl, EnergyCtrl);
@@ -243,29 +418,33 @@ namespace FarmLife.Core
             // UIs
             foreach (var dh in FindObjectsByType<ItemDragHandler>(FindObjectsInactive.Include))
             {
-                dh.RegisterOverlayIfNeeded();
+                if (dh.gameObject.scene.name == "DontDestroyOnLoad")
+                    dh.RegisterOverlayIfNeeded();
             }
-            FindAnyObjectByType<HUDController>(FindObjectsInactive.Include)?.Bind(LevelController.Profile, LevelController.Wallet, TimeCtrl);
-            FindAnyObjectByType<HotbarUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl);
-            FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl);
-            FindAnyObjectByType<MailboxUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl.Service);
-            FindAnyObjectByType<ContainerUI>(FindObjectsInactive.Include)?.Bind(ContainerCtrl);
+            FindUi<HUDController>()?.Bind(LevelController.Profile, LevelController.Wallet, TimeCtrl);
+            FindUi<HotbarUI>()?.Bind(InventoryCtrl);
+            FindUi<InventoryUI>()?.Bind(InventoryCtrl);
+            FindUi<MailboxUI>()?.Bind(InventoryCtrl.Service);
+            FindUi<ContainerUI>()?.Bind(ContainerCtrl);
             foreach (var pv in FindObjectsByType<ContainerPanelView>(FindObjectsInactive.Include))
-                pv.WireButtons();
-            FindAnyObjectByType<GreenhouseUI>(FindObjectsInactive.Include)?.Bind(InventoryCtrl, FarmingCtrl, EnergyCtrl);
-            FindAnyObjectByType<HouseSleepUI>(FindObjectsInactive.Include)?.Bind(EnergyCtrl);
-            FindAnyObjectByType<ProductionUI>(FindObjectsInactive.Include)?.Bind(ProductionCtrl, InventoryCtrl);
-            FindAnyObjectByType<QuestUI>(FindObjectsInactive.Include)?.Bind(QuestCtrl);
-            FindAnyObjectByType<AIChatUI>(FindObjectsInactive.Include)?.Bind(AiChatCtrl, LevelController.Profile);
-            FindAnyObjectByType<MerchantUI>(FindObjectsInactive.Include)?.Bind(MerchantCtrl, InventoryCtrl, LevelController);
-            FindAnyObjectByType<VillagerOrderUI>(FindObjectsInactive.Include)?.Bind(VillagerCtrl, InventoryCtrl);
-            FindAnyObjectByType<MarketBoardUI>(FindObjectsInactive.Include)?.Bind(MerchantCtrl.Service);
-            FindAnyObjectByType<NPCDialogueUI>(FindObjectsInactive.Include)?.Bind(NpcCtrl);
-            FindAnyObjectByType<NpcVisitorManager>(FindObjectsInactive.Include)?.Bind(MerchantCtrl.Service, VillagerCtrl);
-            FindAnyObjectByType<SocialHubUI>(FindObjectsInactive.Include)?.Bind(SocialCtrl);
-            FindAnyObjectByType<AnimalBarnUI>(FindObjectsInactive.Include)?.Bind(AnimalCtrl);
-            FindAnyObjectByType<SettingsUI>(FindObjectsInactive.Include)?.Bind(SettingsCtrl, SaveLocalSnapshot, LoadLocalSnapshot);
-            FindAnyObjectByType<BuildingQuickBarUI>(FindObjectsInactive.Include)?.BindAllButtons();
+            {
+                if (pv.gameObject.scene.name == "DontDestroyOnLoad")
+                    pv.WireButtons();
+            }
+            FindUi<GreenhouseUI>()?.Bind(InventoryCtrl, FarmingCtrl, EnergyCtrl);
+            FindUi<HouseSleepUI>()?.Bind(EnergyCtrl);
+            FindUi<ProductionUI>()?.Bind(ProductionCtrl, InventoryCtrl);
+            FindUi<QuestUI>()?.Bind(QuestCtrl);
+            FindUi<AIChatUI>()?.Bind(AiChatCtrl, LevelController.Profile);
+            FindUi<MerchantUI>()?.Bind(MerchantCtrl, InventoryCtrl, LevelController);
+            FindUi<VillagerOrderUI>()?.Bind(VillagerCtrl, InventoryCtrl);
+            FindUi<MarketBoardUI>()?.Bind(MerchantCtrl.Service);
+            FindUi<NPCDialogueUI>()?.Bind(NpcCtrl);
+            FindUi<NpcVisitorManager>()?.Bind(MerchantCtrl.Service, VillagerCtrl);
+            FindUi<SocialHubUI>()?.Bind(SocialCtrl);
+            FindUi<AnimalBarnUI>()?.Bind(AnimalCtrl);
+            FindUi<SettingsUI>()?.Bind(SettingsCtrl, SaveLocalSnapshot, LoadLocalSnapshot);
+            FindUi<BuildingQuickBarUI>()?.BindAllButtons();
         }
 
         public async Task<bool> SyncSessionFromBackendAsync()

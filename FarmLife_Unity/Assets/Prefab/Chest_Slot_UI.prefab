@@ -91,9 +91,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 141ec42e15a513442a24e9a8f7425dfa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
-  itemIcon: {fileID: 6849141480127967115}
-  quantityText: {fileID: 8267816316497274712}
-  highlight: {fileID: 5455150529907776138}
+  iconImage: {fileID: 6849141480127967115}
+  amountText: {fileID: 8267816316497274712}
+  highlightBorder: {fileID: 5455150529907776138}
+  timerText: {fileID: 0}
 --- !u!1 &7375918878384641906
 GameObject:
   m_ObjectHideFlags: 0
@@ -203,8 +204,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 17.7, y: -21}
-  m_SizeDelta: {x: 22.293, y: 16.1145}
+  m_AnchoredPosition: {x: 18.657, y: -25.7}
+  m_SizeDelta: {x: 33.2099, y: 14.9308}
   m_Pivot: {x: 0.56179357, y: 0.5}
 --- !u!222 &8011872317488927473
 CanvasRenderer:
@@ -234,10 +235,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 
+  m_text: '22
+
+'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bd976d97d26e0494e9d6ae97794aeacb, type: 2}
+  m_sharedMaterial: {fileID: -3408716168030955009, guid: bd976d97d26e0494e9d6ae97794aeacb, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

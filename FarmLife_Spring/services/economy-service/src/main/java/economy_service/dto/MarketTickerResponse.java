@@ -12,5 +12,7 @@ public record MarketTickerResponse(
         Long supplyVolume24h,
         Long demandVolume24h,
         BigDecimal volatilityFactor,
-        Instant updatedAt
+        Instant updatedAt,
+        String trend,
+        Double lastPercentChange
 ) {}

@@ -281,6 +281,7 @@ public class EconomyInventoryService {
         );
 
         List<InventorySlotDelta> deltas = new ArrayList<>();
+        List<ItemQuantity> actualItems = new ArrayList<>();
         for (ItemQuantity reqItem : event.items()) {
             List<InventoryNativeRepository.LockedSlot> lockedSlots = nativeRepository.lockItemsPatternB(
                     inv.getInventoryId(),
@@ -305,12 +306,13 @@ public class EconomyInventoryService {
                         locked.slotId(),
                         locked.slotIndex(),
                         reqItem.itemCode(),
-                        reqItem.quality(),
+                        locked.quality(),
                         locked.lockQty(),
                         event.reason(),
                         event.refId()
                 );
                 deltas.add(delta);
+                actualItems.add(new ItemQuantity(reqItem.itemCode(), locked.quality(), locked.lockQty()));
             }
         }
 
@@ -325,7 +327,7 @@ public class EconomyInventoryService {
                         event.refId(),
                         true,
                         null,
-                        event.items()
+                        actualItems
                 )
         );
         outboxService.enqueue(
